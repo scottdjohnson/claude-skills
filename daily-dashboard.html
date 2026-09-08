@@ -194,8 +194,12 @@ function loadAll() {
     loadWeather(37.7749, -122.4194, document.getElementById("sf-temp"), document.getElementById("sf-detail")),
     loadFx()
   ]).finally(() => {
-    document.getElementById("timestamp").textContent =
-      "Last updated: " + new Date().toLocaleString("en-US", { dateStyle: "full", timeStyle: "short" });
+    const now = new Date();
+    const dateStr = now.toLocaleDateString("en-US", { dateStyle: "full" });
+    const timeStr = now.toLocaleTimeString("en-US", {
+      hour12: false, hour: "2-digit", minute: "2-digit", second: "2-digit", timeZoneName: "short"
+    });
+    document.getElementById("timestamp").textContent = `Last updated: ${dateStr} · ${timeStr}`;
     btn.disabled = false;
   });
 }
