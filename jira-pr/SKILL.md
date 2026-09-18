@@ -20,20 +20,37 @@ End-to-end: Jira ticket → implemented code → opened PR. Assumes the current 
 
 3. **Confirm you're in the right place.** Run `git status` to confirm this is a git repo. If it isn't, stop and tell the user — this skill doesn't create a repo, it assumes one exists (use `git-repo` first if needed).
 
-4. **Create the branch**, following `git-branch`'s conventions (check for uncommitted work first, sync with the default branch), named:
+4. **Create the branch and a worktree for it.** Use the `EnterWorktree` tool — it creates a new git worktree + branch (branched from the up-to-date default branch) and switches the session into it, so there's no need to run `git-branch`'s manual steps separately. Name it:
    ```
    <JIRA-ID>-<kebab-case-description-from-summary>
    ```
-   e.g. `KAN-5-add-dark-mode-toggle`. Keep the Jira ID uppercase as-is.
+   e.g. `KAN-5-add-dark-mode-toggle`, passed as `EnterWorktree`'s `name`. Keep the Jira ID uppercase as-is. Every step from here on runs inside this worktree.
 
-5. **Implement the ticket** in the code, using the summary + description as the spec. Keep the change scoped to what the ticket actually asks for — don't expand scope based on assumptions. If the ticket is too vague or ambiguous to implement confidently, stop and ask rather than guessing.
+5. **Move the Jira issue to "In Progress"** now that work is starting:
+   ```
+   curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" -H "Accept: application/json" \
+     "https://scottdjohnson.atlassian.net/rest/api/3/issue/<ID>/transitions"
+   ```
+   Find the transition id whose target status matches, case-insensitively:
+   ```
+   jq -r '.transitions[] | select(.to.name | test("in progress"; "i")) | .id'
+   ```
+   Then apply it:
+   ```
+   curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" -H "Content-Type: application/json" \
+     -X POST -d '{"transition": {"id": "<id>"}}' \
+     "https://scottdjohnson.atlassian.net/rest/api/3/issue/<ID>/transitions"
+   ```
+   If no matching transition exists (workflow doesn't have one, or it's already past this status) or the call fails, report it clearly but don't let it block implementation.
 
-6. **Commit**, following `git-commit`'s conventions (stage specific files, never `-A`/`.`, never commit secrets). Prefix the commit message with the Jira ID, e.g.:
+6. **Implement the ticket** in the code, using the summary + description as the spec. Keep the change scoped to what the ticket actually asks for — don't expand scope based on assumptions. If the ticket is too vague or ambiguous to implement confidently, stop and ask rather than guessing.
+
+7. **Commit**, following `git-commit`'s conventions (stage specific files, never `-A`/`.`, never commit secrets). Prefix the commit message with the Jira ID, e.g.:
    ```
    KAN-5: Add dark mode toggle to settings page
    ```
 
-7. **Push and open the PR**, following `git-pr`'s conventions (push with `-u`, title under 70 chars, verify auth via `gh auth status` first). PR body shape:
+8. **Push and open the PR**, following `git-pr`'s conventions (push with `-u`, title under 70 chars, verify auth via `gh auth status` first). PR body shape:
    ```
    ## Summary
    <1-3 bullets summarizing what the Jira ticket asks for>
@@ -46,6 +63,6 @@ End-to-end: Jira ticket → implemented code → opened PR. Assumes the current 
    <bulleted checklist>
    ```
 
-8. **Report back** both links: the PR URL and the Jira issue URL.
+9. **Move the Jira issue to "Review"** now that the PR is open, using the same transitions lookup as step 5 but matching `test("review"; "i")` on `.to.name`. Same fallback: report clearly if no matching transition exists or the call fails, without treating it as a fatal error.
 
-Don't transition the Jira issue's status or comment on it — this skill's scope ends at opening the PR.
+10. **Report back**: the PR URL, the Jira issue URL, and which of the two status transitions actually succeeded. The worktree is left on disk (not cleaned up automatically) — only exit/remove it if asked.
