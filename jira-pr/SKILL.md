@@ -65,4 +65,26 @@ End-to-end: Jira ticket → implemented code → opened PR. Assumes the current 
 
 9. **Move the Jira issue to "Review"** now that the PR is open, using the same transitions lookup as step 5 but matching `test("review"; "i")` on `.to.name`. Same fallback: report clearly if no matching transition exists or the call fails, without treating it as a fatal error.
 
-10. **Report back**: the PR URL, the Jira issue URL, and which of the two status transitions actually succeeded. The worktree is left on disk (not cleaned up automatically) — only exit/remove it if asked.
+   Also **post a comment** noting the PR is open, linking to it. The `body` field needs Atlassian Document Format (same shape as `jira-create`'s description) — write it to a temp file to avoid shell-quoting issues:
+   ```json
+   {
+     "body": {
+       "type": "doc",
+       "version": 1,
+       "content": [
+         { "type": "paragraph", "content": [
+           { "type": "text", "text": "PR opened: " },
+           { "type": "text", "text": "<PR URL>", "marks": [{ "type": "link", "attrs": { "href": "<PR URL>" } }] }
+         ] }
+       ]
+     }
+   }
+   ```
+   ```
+   curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" -H "Content-Type: application/json" \
+     -X POST -d @<tmpfile>.json \
+     "https://scottdjohnson.atlassian.net/rest/api/3/issue/<ID>/comment"
+   ```
+   Same non-fatal handling if this fails — report it, don't block the rest of the skill on it.
+
+10. **Report back**: the PR URL, the Jira issue URL, which of the two status transitions actually succeeded, and whether the PR-link comment posted. The worktree is left on disk (not cleaned up automatically) — only exit/remove it if asked.
