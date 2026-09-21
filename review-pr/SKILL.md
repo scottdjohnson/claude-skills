@@ -34,7 +34,12 @@ Scoped to reviewing your **own** PRs — a second pass before merging, not a rev
 
 6. **Report in chat first**: findings ordered most-to-least severe, each with `file:line`, its severity tag, a one-sentence summary of the defect, and — for `security`/`incorrect-implementation`/`bug` — the concrete failure scenario (what input/state triggers it). If there's nothing to flag, say so plainly rather than manufacturing nits.
 
-7. **Post the same findings to the PR** as a single review (not one comment per finding, so it lands as one event):
+7. **Write a summary and a merge verdict.** The summary is a few sentences on what the PR does and the overall state of the review (not a restatement of the findings list). The verdict is one of:
+   - **Ready to merge** — no `security`, `incorrect-implementation`, or `bug` findings outstanding. `code-quality`/`nit` findings don't block this by default — call them out as optional follow-ups.
+   - **Needs further work** — at least one `security`, `incorrect-implementation`, or `bug` finding. Name which ones are blocking.
+   If a finding is technically a bug/security tag but trivial enough that it doesn't actually warrant blocking (or the reverse — a pile-up of code-quality issues serious enough to block), say so explicitly with the reasoning rather than applying the default mechanically.
+
+8. **Post the findings, summary, and verdict to the PR** as a single review (not one comment per finding, so it lands as one event):
    - For each finding whose `file:line` falls inside a changed diff hunk, add it as an inline comment: `path`, `line`, `side` (`"RIGHT"` for a line in the new version, `"LEFT"` for a regression pointing at removed code), body prefixed with its tag, e.g. `**[security]** ...`.
    - Findings that can't be anchored to a diff line (cross-cutting concerns, or a line outside any hunk) go in the review's overall body instead — never dropped.
    - Submit with `event: "COMMENT"` always — GitHub doesn't allow approving or requesting changes on your own PR, and a self-review shouldn't gate merge on its own anyway:
@@ -45,7 +50,7 @@ Scoped to reviewing your **own** PRs — a second pass before merging, not a rev
      ```json
      {
        "commit_id": "<headRefOid>",
-       "body": "<summary + any unanchored findings>",
+       "body": "<summary + verdict (Ready to merge / Needs further work) + any unanchored findings>",
        "event": "COMMENT",
        "comments": [
          { "path": "<file>", "line": <n>, "side": "RIGHT", "body": "**[tag]** <finding>" }
@@ -55,4 +60,4 @@ Scoped to reviewing your **own** PRs — a second pass before merging, not a rev
      Get `{owner}/{repo}` from `gh repo view --json owner,name` or `git remote get-url origin`.
    - If GitHub rejects a specific inline comment (422 — line not actually part of the diff), don't fail the whole review over it: move that finding into the body text instead, note why, and resubmit.
 
-8. **Report back**: the PR URL and a one-line count summary by severity, e.g. "4 findings posted: 1 security, 1 bug, 2 nit."
+9. **Report back**: the PR URL, a one-line count summary by severity (e.g. "4 findings posted: 1 security, 1 bug, 2 nit"), and the verdict.
