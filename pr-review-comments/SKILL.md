@@ -1,6 +1,6 @@
 ---
 name: pr-review-comments
-description: Read the review comments on an open PR, fix what's clearly actionable, and reply on the thread when something won't be fixed or needs clarification — then push. Use when asked to "address the PR comments", "handle the review feedback", "fix what the reviewer flagged", "apply PR feedback", or similar.
+description: Read the review comments on an open PR, fix what's clearly actionable, reply on the thread when something won't be fixed or needs clarification, confirm/resolve threads already addressed by a prior pass, and declare the PR ready to merge once nothing is left outstanding. Use when asked to "address the PR comments", "handle the review feedback", "fix what the reviewer flagged", "apply PR feedback", "check if this PR is ready to merge", or similar.
 ---
 
 1. **Identify the PR.** If given a number/URL, use it. Otherwise infer from the current branch:
@@ -19,6 +19,7 @@ description: Read the review comments on an open PR, fix what's clearly actionab
          pullRequest(number: $number) {
            reviewThreads(first: 100) {
              nodes {
+               id
                isResolved
                isOutdated
                comments(first: 20) {
@@ -30,21 +31,32 @@ description: Read the review comments on an open PR, fix what's clearly actionab
        }
      }' -f owner=<owner> -f repo=<repo> -F number=<number>
    ```
-   Each thread's first comment's `databaseId` is the id to reply to later (matches the REST id used by the `/replies` endpoint in step 6). Also fetch the non-threaded feedback, which has no resolution concept:
+   Each thread's `id` is needed to resolve it (step 4); the first comment's `databaseId` is the id to reply to (matches the REST id used by the `/replies` endpoint in steps 4 and 6). Also fetch the non-threaded feedback, which has no resolution concept:
    ```
    gh api repos/{owner}/{repo}/issues/<number>/comments   # general PR discussion
    gh pr view <number> --json reviews                     # review-level summaries (APPROVE/CHANGES_REQUESTED/COMMENT bodies)
    ```
    Get `{owner}/{repo}` from `gh repo view --json owner,name` (or parse `git remote get-url origin`).
 
-4. **Triage every comment.** Skip threads where `isResolved` is true, and non-actionable content (acknowledgments, "LGTM", bot noise). For everything else, decide one of three outcomes — don't leave any actionable comment without one:
+4. **Reconcile threads a prior pass already fixed but never confirmed.** Before triaging anything new: for each still-open (`isResolved: false`) inline thread, check whether the *current* code on this branch already addresses what it's asking for (e.g. a previous run of this skill made the fix and pushed it, but the thread was left open). If so:
+   - Reply confirming it, naming the commit that fixed it:
+     ```
+     gh api repos/{owner}/{repo}/pulls/<number>/comments/<databaseId>/replies -f body="Fixed in <sha> — <one line on what changed>."
+     ```
+   - Resolve the thread:
+     ```
+     gh api graphql -f query='mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { id isResolved } } }' -f id="<thread id>"
+     ```
+   Threads that aren't already addressed move on to step 5 for fresh triage. Never resolve a thread whose concern the code doesn't actually address yet.
+
+5. **Triage every remaining comment.** Skip non-actionable content (acknowledgments, "LGTM", bot noise). For everything else, decide one of three outcomes — don't leave any actionable comment without one:
    - **Fix** — the ask is clear and you can implement it confidently.
    - **Decline** — the ask is clear, but out of scope for this PR, already handled elsewhere, or you disagree with the suggestion (and can say why).
    - **Needs clarification** — too ambiguous to act on confidently; don't guess.
 
-5. **Make the "Fix" changes**, scoped to what each comment actually asks for — don't use review feedback as license to refactor unrelated code nearby.
+6. **Make the "Fix" changes**, scoped to what each comment actually asks for — don't use review feedback as license to refactor unrelated code nearby.
 
-6. **Reply on the thread for every "Decline" or "Needs clarification" comment** — the decision has to be visible where the reviewer will see it, not just in the final chat report:
+7. **Reply on the thread for every "Decline" or "Needs clarification" comment** — the decision has to be visible where the reviewer will see it, not just in the final chat report:
    - Inline review comment (has a `databaseId` from step 3): reply in the same thread:
      ```
      gh api repos/{owner}/{repo}/pulls/<number>/comments/<databaseId>/replies -f body="<reply>"
@@ -53,12 +65,23 @@ description: Read the review comments on an open PR, fix what's clearly actionab
      ```
      gh pr comment <number> --body "<reply, referencing the point being addressed>"
      ```
-   Keep replies short and specific: for a decline, say why (scope, disagreement + reasoning, already covered); for clarification, ask the precise question blocking you.
+   Keep replies short and specific: for a decline, say why (scope, disagreement + reasoning, already covered); for clarification, ask the precise question blocking you. Don't resolve these threads — resolution here is the reviewer's call, not this skill's (contrast with step 4, which only resolves threads whose fix is already verifiably in the code).
 
-7. **Commit and push**, only if step 5 produced any code changes. Follow `git-commit`'s conventions (stage specific files, never `-A`/`.`, concise why-focused message — e.g. summarizing which review feedback it addresses) then:
+8. **Commit and push**, only if step 6 produced any code changes. Follow `git-commit`'s conventions (stage specific files, never `-A`/`.`, concise why-focused message — e.g. summarizing which review feedback it addresses) then:
    ```
    git push
    ```
    (branch already tracks its remote from when the PR was opened, so no `-u` needed). If nothing was fixed (everything was declined, needed clarification, or was skipped), don't push — say so instead.
 
-8. **Report back**: which comments were fixed, which were declined (with reason) and replied to, which needed clarification and were replied to, and which were skipped as non-actionable/already-resolved. Include the PR URL.
+9. **Decide whether the PR is fully resolved from our perspective.** It is fully resolved only if, after steps 4–8:
+   - No comment is left in **Needs clarification** (nothing is waiting on an answer), and
+   - Every **Fix** was actually completed and pushed.
+   A **Decline** does not block this — a decision was made and explained; it's the reviewer's call whether to accept it, not a blocker to merging.
+
+   - **If fully resolved**: post a summary PR comment saying so — briefly list what was fixed (with commit sha) and what was declined (with reasoning), and state it's ready to merge:
+     ```
+     gh pr comment <number> --body "<summary>"
+     ```
+   - **If not fully resolved**: don't post that comment. The final report (step 10) must say exactly what's still outstanding instead.
+
+10. **Report back to the caller**: which comments were fixed, which were already-fixed-and-now-confirmed/resolved, which were declined (with reason), which needed clarification, and which were skipped as non-actionable. Then state plainly whether **the PR is ready to merge now** or, if not, exactly what's blocking it (e.g. "waiting on clarification for X"). Include the PR URL.
