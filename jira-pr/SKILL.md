@@ -50,10 +50,13 @@ End-to-end: Jira ticket → implemented code → opened PR. Assumes the current 
    KAN-5: Add dark mode toggle to settings page
    ```
 
-8. **Push and open the PR**, following `git-pr`'s conventions (push with `-u`, title under 70 chars, verify auth via `gh auth status` first). PR body shape:
+8. **Push and open the PR by following `git-pr`'s steps** (auth check, push, UI-screenshot detection/capture/upload, `gh pr create`) rather than repeating them here — this skill only adds the Jira-specific body content, layered into `git-pr`'s body shape:
    ```
    ## Summary
    <1-3 bullets summarizing what the Jira ticket asks for>
+
+   ## Screenshot
+   ![UI change](<uploaded image URL>)
 
    Implements [<JIRA-ID>](https://scottdjohnson.atlassian.net/browse/<JIRA-ID>).
 
@@ -62,6 +65,7 @@ End-to-end: Jira ticket → implemented code → opened PR. Assumes the current 
    ## Test plan
    <bulleted checklist>
    ```
+   (Omit the `## Screenshot` section if `git-pr`'s step didn't produce an image — either the change wasn't UI-affecting, or capture/upload failed.)
 
 9. **Move the Jira issue to "Review"** now that the PR is open, using the same transitions lookup as step 5 but matching `test("review"; "i")` on `.to.name`. Same fallback: report clearly if no matching transition exists or the call fails, without treating it as a fatal error.
 

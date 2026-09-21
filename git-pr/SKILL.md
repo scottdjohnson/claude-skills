@@ -9,22 +9,37 @@ Open a pull request from a branch using the authenticated `gh` CLI (auth via `GH
 2. Run in parallel: `git status`, `git diff` (staged + unstaged), whether the current branch tracks a remote and is up to date, and `git log [default-branch]...HEAD` plus `git diff [default-branch]...HEAD` to see the **full** set of commits going into the PR — not just the latest commit.
 3. If there are uncommitted changes relevant to the PR, stop and suggest running `git-commit` first rather than opening a PR with a dirty tree.
 4. Push the branch if it isn't already pushed or is behind: `git push -u origin <branch-name>`.
-5. Draft the PR:
+5. **If the change affects the UI, capture a screenshot for the PR description.** Check whether the diff (from step 2) touches any UI-relevant file: `.html`, `.css`/`.scss`/`.sass`/`.less`, `.jsx`/`.tsx`/`.vue`/`.svelte`, or anything under a directory like `components/`, `views/`, `pages/`, `templates/`, `public/`, `static/`, `styles/`, `ui/`. Use judgment on top of the heuristic — a `.css` change to a build comment isn't UI-affecting; a markup/style/component change is. If nothing UI-relevant changed, skip straight to step 6.
+   - Launch the app using the `run` skill (it already knows how to find and start this project's app).
+   - Use the Chrome browser tools to navigate to the changed view and take a screenshot capturing the change.
+   - Upload it so it can be embedded in the PR body:
+     ```
+     curl -s -X POST "https://uploads.github.com/user-attachments/assets" \
+       -H "Authorization: Bearer $GH_TOKEN" \
+       -H "Content-Type: application/octet-stream" \
+       --data-binary @<screenshot>.png
+     ```
+     This is an undocumented endpoint, so treat the response defensively: parse it for a usable image URL, and if the call fails, the response doesn't contain one, or auth is rejected, don't block the PR on it — skip the screenshot, note in the final report that it couldn't be attached, and continue.
+   - Stop whatever the `run` skill started once the screenshot is captured (or upload has failed and been abandoned) — don't leave a dev server running behind this skill.
+6. Draft the PR:
    - Title: under 70 characters, summarizing the change (not the branch name verbatim).
-   - Body via heredoc, using this shape:
+   - Body via heredoc, using this shape (omit the `## Screenshot` section entirely if step 5 didn't produce an image):
      ```
      ## Summary
      <1-3 bullet points, from ALL commits in the branch, not just the last one>
 
+     ## Screenshot
+     ![UI change](<uploaded image URL>)
+
      ## Test plan
      <bulleted checklist of how this was/should be verified>
      ```
-6. Create it:
+7. Create it:
    ```
    gh pr create --title "<title>" --body "$(cat <<'EOF'
    <body>
    EOF
    )"
    ```
-7. Report the PR URL that `gh pr create` prints.
-8. Do not merge, close, or push `--force` as part of this skill — it only opens the PR.
+8. Report the PR URL that `gh pr create` prints, and whether a screenshot was attached (or why not, if the change looked UI-affecting but capture/upload failed).
+9. Do not merge, close, or push `--force` as part of this skill — it only opens the PR.
