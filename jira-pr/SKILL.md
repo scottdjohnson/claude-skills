@@ -5,14 +5,19 @@ description: Given a Jira issue ID, read the ticket, implement it in the current
 
 End-to-end: Jira ticket → implemented code → opened PR. Assumes the current directory is already a git repo containing the code that needs to change for this ticket.
 
+**Jira access:** prefer the Atlassian MCP connector; fall back to `curl` only when its tools aren't available (see `jira-list`). Get the `cloudId` once per session with `getAccessibleAtlassianResources` and reuse it. The curl fallback needs `$JIRA_EMAIL` / `$JIRA_API_TOKEN` and doesn't work in the cloud workspace.
+
 1. **Get the Jira ID.** If not given, ask for it (e.g. `KAN-5`).
 
-2. **Fetch the ticket** (reuses `jira-list`'s auth — `$JIRA_EMAIL` / `$JIRA_API_TOKEN`):
+2. **Fetch the ticket.** If this errors (bad ID, auth failure), stop and report it — don't guess at what the ticket wants.
+
+   **Atlassian MCP:** `getJiraIssue` with `cloudId` and `issueIdOrKey`. The description comes back as markdown, so no flattening is needed.
+
+   **curl fallback:**
    ```
    curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" -H "Accept: application/json" \
      "https://scottdjohnson.atlassian.net/rest/api/3/issue/<ID>?fields=summary,description,issuetype,status"
    ```
-   If this errors (bad ID, auth failure), stop and report it — don't guess at what the ticket wants.
    The `description` field is Atlassian Document Format; flatten it to plain text for reading, e.g.:
    ```
    jq -r '.fields.description.content[]?.content[]?.text // empty' <response>.json
@@ -26,7 +31,11 @@ End-to-end: Jira ticket → implemented code → opened PR. Assumes the current 
    ```
    e.g. `KAN-5-add-dark-mode-toggle`, passed as `EnterWorktree`'s `name`. Keep the Jira ID uppercase as-is. Every step from here on runs inside this worktree.
 
-5. **Move the Jira issue to "In Progress"** now that work is starting:
+5. **Move the Jira issue to "In Progress"** now that work is starting. If no matching transition exists (workflow doesn't have one, or it's already past this status) or the call fails, report it clearly but don't let it block implementation.
+
+   **Atlassian MCP:** list the issue's transitions with `listJiraIssueTransitions` (if it isn't directly callable, find it with `discover` and run it via `executeRead`). Pick the transition whose target status name matches "in progress" case-insensitively, then apply it with `transitionJiraIssue` using that `transitionId`.
+
+   **curl fallback:**
    ```
    curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" -H "Accept: application/json" \
      "https://scottdjohnson.atlassian.net/rest/api/3/issue/<ID>/transitions"
@@ -41,7 +50,6 @@ End-to-end: Jira ticket → implemented code → opened PR. Assumes the current 
      -X POST -d '{"transition": {"id": "<id>"}}' \
      "https://scottdjohnson.atlassian.net/rest/api/3/issue/<ID>/transitions"
    ```
-   If no matching transition exists (workflow doesn't have one, or it's already past this status) or the call fails, report it clearly but don't let it block implementation.
 
 6. **Implement the ticket** in the code, using the summary + description as the spec. Keep the change scoped to what the ticket actually asks for — don't expand scope based on assumptions. If the ticket is too vague or ambiguous to implement confidently, stop and ask rather than guessing.
 
@@ -67,9 +75,13 @@ End-to-end: Jira ticket → implemented code → opened PR. Assumes the current 
    ```
    (Omit the `## Screenshot` section if `git-pr`'s step didn't produce an image — either the change wasn't UI-affecting, or capture/upload failed.)
 
-9. **Move the Jira issue to "Review"** now that the PR is open, using the same transitions lookup as step 5 but matching `test("review"; "i")` on `.to.name`. Same fallback: report clearly if no matching transition exists or the call fails, without treating it as a fatal error.
+9. **Move the Jira issue to "Review"** now that the PR is open, using the same transitions lookup as step 5 but matching "review" on the target status name. Same fallback: report clearly if no matching transition exists or the call fails, without treating it as a fatal error.
 
-   Also **post a comment** noting the PR is open, linking to it. The `body` field needs Atlassian Document Format (same shape as `jira-create`'s description) — write it to a temp file to avoid shell-quoting issues:
+   Also **post a comment** noting the PR is open, linking to it. Same non-fatal handling if this fails — report it, don't block the rest of the skill on it.
+
+   **Atlassian MCP:** `addOrEditJiraIssueComment` with `cloudId`, `issueIdOrKey`, and `commentBody: "PR opened: <PR URL>"` (markdown; no ADF needed).
+
+   **curl fallback:** the `body` field needs Atlassian Document Format — write it to a temp file to avoid shell-quoting issues:
    ```json
    {
      "body": {
@@ -89,6 +101,5 @@ End-to-end: Jira ticket → implemented code → opened PR. Assumes the current 
      -X POST -d @<tmpfile>.json \
      "https://scottdjohnson.atlassian.net/rest/api/3/issue/<ID>/comment"
    ```
-   Same non-fatal handling if this fails — report it, don't block the rest of the skill on it.
 
 10. **Report back**: the PR URL, the Jira issue URL, which of the two status transitions actually succeeded, and whether the PR-link comment posted. The worktree is left on disk (not cleaned up automatically) — only exit/remove it if asked.
