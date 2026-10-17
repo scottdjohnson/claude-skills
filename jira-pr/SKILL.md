@@ -3,9 +3,9 @@ name: jira-pr
 description: Given a Jira issue ID, read the ticket, implement it in the current repo, and open a PR — branch, commit, push, PR, all in one. Use when asked to "work on KAN-5", "implement this Jira", "do JIRA-123 and open a PR", or similar, while already in a directory that contains the relevant code.
 ---
 
-End-to-end: Jira ticket → implemented code → opened PR. Assumes the current directory is already a git repo containing the code that needs to change for this ticket.
+End-to-end: Jira ticket → implemented code → opened PR. Works in the current directory, which contains the code that needs to change for this ticket; if it isn't a git repo yet, one is created automatically (step 3).
 
-**Jira access:** prefer the Atlassian MCP connector; fall back to `curl` only when its tools aren't available (see `jira-list`). Get the `cloudId` once per session with `getAccessibleAtlassianResources` and reuse it. The curl fallback needs `$JIRA_EMAIL` / `$JIRA_API_TOKEN` and doesn't work in the cloud workspace.
+**Jira access:** if `$JIRA_SITE_URL` is unset, do the Setup in `jira-list` first. Prefer the Atlassian MCP connector; fall back to `curl` only when its tools aren't available (see `jira-list`). Get the `cloudId` once per session with `getAccessibleAtlassianResources` and reuse it. The Jira site comes from `$JIRA_SITE_URL` (see Setup in `jira-list`); use the resource whose `url` is `https://$JIRA_SITE_URL`. The curl fallback needs `$JIRA_EMAIL` / `$JIRA_API_TOKEN` and doesn't work in the cloud workspace.
 
 1. **Get the Jira ID.** If not given, ask for it (e.g. `KAN-5`).
 
@@ -16,14 +16,14 @@ End-to-end: Jira ticket → implemented code → opened PR. Assumes the current 
    **curl fallback:**
    ```
    curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" -H "Accept: application/json" \
-     "https://scottdjohnson.atlassian.net/rest/api/3/issue/<ID>?fields=summary,description,issuetype,status"
+     "https://$JIRA_SITE_URL/rest/api/3/issue/<ID>?fields=summary,description,issuetype,status"
    ```
    The `description` field is Atlassian Document Format; flatten it to plain text for reading, e.g.:
    ```
    jq -r '.fields.description.content[]?.content[]?.text // empty' <response>.json
    ```
 
-3. **Confirm you're in the right place.** Run `git status` to confirm this is a git repo. If it isn't, stop and tell the user — this skill doesn't create a repo, it assumes one exists (use `git-repo` first if needed).
+3. **Ensure a git repo exists.** Run `git status`. If the directory is not a git repo, create one without asking the user: follow the `git-repo` skill, but skip its name/visibility confirmation — use the current directory's name in kebab-case as the repo name and `--private`. Then continue. If it is already a repo, proceed as normal.
 
 4. **Create the branch and a worktree for it.** Use the `EnterWorktree` tool — it creates a new git worktree + branch (branched from the up-to-date default branch) and switches the session into it, so there's no need to run `git-branch`'s manual steps separately. Name it:
    ```
@@ -38,7 +38,7 @@ End-to-end: Jira ticket → implemented code → opened PR. Assumes the current 
    **curl fallback:**
    ```
    curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" -H "Accept: application/json" \
-     "https://scottdjohnson.atlassian.net/rest/api/3/issue/<ID>/transitions"
+     "https://$JIRA_SITE_URL/rest/api/3/issue/<ID>/transitions"
    ```
    Find the transition id whose target status matches, case-insensitively:
    ```
@@ -48,7 +48,7 @@ End-to-end: Jira ticket → implemented code → opened PR. Assumes the current 
    ```
    curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" -H "Content-Type: application/json" \
      -X POST -d '{"transition": {"id": "<id>"}}' \
-     "https://scottdjohnson.atlassian.net/rest/api/3/issue/<ID>/transitions"
+     "https://$JIRA_SITE_URL/rest/api/3/issue/<ID>/transitions"
    ```
 
 6. **Implement the ticket** in the code, using the summary + description as the spec. Keep the change scoped to what the ticket actually asks for — don't expand scope based on assumptions. If the ticket is too vague or ambiguous to implement confidently, stop and ask rather than guessing.
@@ -66,7 +66,7 @@ End-to-end: Jira ticket → implemented code → opened PR. Assumes the current 
    ## Screenshot
    ![UI change](<uploaded image URL>)
 
-   Implements [<JIRA-ID>](https://scottdjohnson.atlassian.net/browse/<JIRA-ID>).
+   Implements [<JIRA-ID>](https://$JIRA_SITE_URL/browse/<JIRA-ID>).
 
    <1-2 sentences on *how* it was implemented — ONLY if that's not already obvious from the summary above; skip this entirely if it'd just restate the ticket>
 
@@ -99,7 +99,7 @@ End-to-end: Jira ticket → implemented code → opened PR. Assumes the current 
    ```
    curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" -H "Content-Type: application/json" \
      -X POST -d @<tmpfile>.json \
-     "https://scottdjohnson.atlassian.net/rest/api/3/issue/<ID>/comment"
+     "https://$JIRA_SITE_URL/rest/api/3/issue/<ID>/comment"
    ```
 
 10. **Report back**: the PR URL, the Jira issue URL, which of the two status transitions actually succeeded, and whether the PR-link comment posted. The worktree is left on disk (not cleaned up automatically) — only exit/remove it if asked.
