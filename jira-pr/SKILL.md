@@ -58,7 +58,7 @@ End-to-end: Jira ticket → implemented code → opened PR. Assumes the current 
    KAN-5: Add dark mode toggle to settings page
    ```
 
-8. **Push and open the PR by following `git-pr`'s steps** (auth check, push, UI-screenshot detection/capture/upload, `gh pr create`) rather than repeating them here — this skill only adds the Jira-specific body content, layered into `git-pr`'s body shape:
+8. **Push and open the PR by following `git-pr`'s steps** (auth check, push, UI-screenshot detection/capture/upload, PR creation via the REST API) rather than repeating them here — this skill only adds the Jira-specific body content, layered into `git-pr`'s body shape:
    ```
    ## Summary
    <1-3 bullets summarizing what the Jira ticket asks for>
