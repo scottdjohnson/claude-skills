@@ -27,7 +27,11 @@ Closing counterpart to `jira-pr`: merges the PR and marks the Jira issue Done. A
 
 5. **Clean up the worktree**, if the session is currently inside one for this branch: use `ExitWorktree` with `action: "remove"`. If it refuses because of uncommitted changes or unmerged commits, stop and confirm with the user before retrying with `discard_changes: true` — never silently discard work. If the session isn't in a worktree for this branch, skip this step.
 
-6. **Move the Jira issue to "Done"**:
+6. **Move the Jira issue to "Done"**. If no matching transition exists or the call fails, report it clearly — the merge has already happened and isn't undone because of this.
+
+   **Atlassian MCP (preferred):** get the `cloudId` once per session with `getAccessibleAtlassianResources`. List the issue's transitions with `listJiraIssueTransitions` (if it isn't directly callable, find it with `discover` and run it via `executeRead`). Pick the transition whose target status name matches "done" case-insensitively, then apply it with `transitionJiraIssue` using that `transitionId`.
+
+   **curl fallback** (only when the MCP tools aren't available; needs `$JIRA_EMAIL` / `$JIRA_API_TOKEN`, see `jira-list`):
    ```
    curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" -H "Accept: application/json" \
      "https://scottdjohnson.atlassian.net/rest/api/3/issue/<ID>/transitions"
@@ -42,6 +46,5 @@ Closing counterpart to `jira-pr`: merges the PR and marks the Jira issue Done. A
      -X POST -d '{"transition": {"id": "<id>"}}' \
      "https://scottdjohnson.atlassian.net/rest/api/3/issue/<ID>/transitions"
    ```
-   If no matching transition exists or the call fails, report it clearly — the merge has already happened and isn't undone because of this.
 
 7. **Report back**: the merged PR's URL, the Jira issue URL, and confirmation of both the merge and the Done transition (or which one failed, if any).
