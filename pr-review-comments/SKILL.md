@@ -3,15 +3,25 @@ name: pr-review-comments
 description: Read the review comments on an open PR, fix what's clearly actionable, reply on the thread when something won't be fixed or needs clarification, confirm/resolve threads already addressed by a prior pass, and declare the PR ready to merge once nothing is left outstanding. Use when asked to "address the PR comments", "handle the review feedback", "fix what the reviewer flagged", "apply PR feedback", "check if this PR is ready to merge", or similar.
 ---
 
-1. **Identify the PR.** If given a number/URL, use it. Otherwise infer from the current branch:
+GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr comment`/`gh repo view`, because those use GraphQL, which is blocked in the cloud workspace. `gh api` fills in `{owner}/{repo}` from the current repo's remote.
+
+1. **Identify the PR.** If given a number/URL, use it. Otherwise infer the number from the current branch:
    ```
-   gh pr view --json number,headRefName,url
+   gh api "repos/{owner}/{repo}/pulls?head={owner}:$(git branch --show-current)&state=open" --jq '.[0] | {number, branch: .head.ref, url: .html_url}'
    ```
    If none is associated with the current branch and none was given, stop and ask.
 
-2. **Make sure the working directory is on the PR's branch.** Compare `git branch --show-current` to the PR's `headRefName`. If they don't match, stop and ask how to proceed (e.g. switch to the worktree `jira-pr` created for that branch) rather than editing the wrong checkout.
+2. **Make sure the working directory is on the PR's branch.** Compare `git branch --show-current` to the PR's `branch` (`.head.ref`). If they don't match, stop and ask how to proceed (e.g. switch to the worktree `jira-pr` created for that branch) rather than editing the wrong checkout.
 
-3. **Fetch all the feedback.** The plain REST comment endpoints don't expose thread-resolution status, so use GraphQL for inline review threads — otherwise there's no way to tell an already-resolved thread from an open one:
+3. **Fetch all the feedback.** The plain REST comment endpoints don't expose thread-resolution status, so inline review threads need either GraphQL or, in the cloud workspace (where GraphQL is blocked), the `ccr` route — otherwise there's no way to tell an already-resolved thread from an open one.
+
+   **Cloud workspace:**
+   ```
+   gh api repos/{owner}/{repo}/pulls/<number>/ccr/review_threads
+   ```
+   Read the response for each thread's resolution state and its comments' ids; use the first comment's id as the `<databaseId>` below. (Field names weren't verified — the route returned an empty list on a PR with no threads — so inspect the JSON before relying on specific keys.)
+
+   **Where GraphQL works (e.g. a laptop):**
    ```
    gh api graphql -f query='
      query($owner: String!, $repo: String!, $number: Int!) {
@@ -34,16 +44,19 @@ description: Read the review comments on an open PR, fix what's clearly actionab
    Each thread's `id` is needed to resolve it (step 4); the first comment's `databaseId` is the id to reply to (matches the REST id used by the `/replies` endpoint in steps 4 and 6). Also fetch the non-threaded feedback, which has no resolution concept:
    ```
    gh api repos/{owner}/{repo}/issues/<number>/comments   # general PR discussion
-   gh pr view <number> --json reviews                     # review-level summaries (APPROVE/CHANGES_REQUESTED/COMMENT bodies)
+   gh api repos/{owner}/{repo}/pulls/<number>/reviews     # review-level summaries (APPROVED/CHANGES_REQUESTED/COMMENTED bodies)
    ```
-   Get `{owner}/{repo}` from `gh repo view --json owner,name` (or parse `git remote get-url origin`).
 
 4. **Reconcile threads a prior pass already fixed but never confirmed.** Before triaging anything new: for each still-open (`isResolved: false`) inline thread, check whether the *current* code on this branch already addresses what it's asking for (e.g. a previous run of this skill made the fix and pushed it, but the thread was left open). If so:
    - Reply confirming it, naming the commit that fixed it:
      ```
      gh api repos/{owner}/{repo}/pulls/<number>/comments/<databaseId>/replies -f body="Fixed in <sha> — <one line on what changed>."
      ```
-   - Resolve the thread:
+   - Resolve the thread. Cloud workspace:
+     ```
+     gh api -X POST repos/{owner}/{repo}/pulls/<number>/ccr/comments/<databaseId>/resolve
+     ```
+     Where GraphQL works:
      ```
      gh api graphql -f query='mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { id isResolved } } }' -f id="<thread id>"
      ```
@@ -63,7 +76,7 @@ description: Read the review comments on an open PR, fix what's clearly actionab
      ```
    - General discussion comment or review-summary body (no threading in the REST API): post a new PR comment that quotes or references what it's responding to:
      ```
-     gh pr comment <number> --body "<reply, referencing the point being addressed>"
+     gh api repos/{owner}/{repo}/issues/<number>/comments -f body="<reply, referencing the point being addressed>"
      ```
    Keep replies short and specific: for a decline, say why (scope, disagreement + reasoning, already covered); for clarification, ask the precise question blocking you. Don't resolve these threads — resolution here is the reviewer's call, not this skill's (contrast with step 4, which only resolves threads whose fix is already verifiably in the code).
 
@@ -80,7 +93,7 @@ description: Read the review comments on an open PR, fix what's clearly actionab
 
    - **If fully resolved**: post a summary PR comment saying so — briefly list what was fixed (with commit sha) and what was declined (with reasoning), and state it's ready to merge:
      ```
-     gh pr comment <number> --body "<summary>"
+     gh api repos/{owner}/{repo}/issues/<number>/comments -f body="<summary>"
      ```
    - **If not fully resolved**: don't post that comment. The final report (step 10) must say exactly what's still outstanding instead.
 
