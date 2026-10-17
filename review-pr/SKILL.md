@@ -5,18 +5,23 @@ description: Self-review a PR you authored for code quality, correctness, regres
 
 Scoped to reviewing your **own** PRs — a second pass before merging, not a review of someone else's work.
 
-1. **Identify the PR.** If given a number/URL, use it. Otherwise infer from the current branch:
-   ```
-   gh pr view --json number,url,title,body,headRefName,headRefOid,baseRefName,author
-   ```
-   If none is associated with the current branch and none was given, stop and ask.
+GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr diff`/`gh repo view`, because those use GraphQL, which is blocked in the cloud workspace. `gh api` fills in `{owner}/{repo}` from the current repo's remote.
 
-2. **Confirm it's yours.** Compare `.author.login` to `gh api user --jq .login`. If they don't match, stop and tell the user — this skill only self-reviews.
+1. **Identify the PR.** If given a number/URL, use it. Otherwise infer the number from the current branch:
+   ```
+   gh api "repos/{owner}/{repo}/pulls?head={owner}:$(git branch --show-current)&state=open" --jq '.[0].number'
+   ```
+   If none is associated with the current branch and none was given, stop and ask. Then fetch its details:
+   ```
+   gh api repos/{owner}/{repo}/pulls/<number> --jq '{number, url: .html_url, title, body, branch: .head.ref, headSha: .head.sha, base: .base.ref, author: .user.login}'
+   ```
+
+2. **Confirm it's yours.** Compare `.author` to `gh api user --jq .login`. If they don't match, stop and tell the user — this skill only self-reviews.
 
 3. **Gather full context:**
    - The PR title + body — the stated intent, i.e. what the diff is supposed to do.
    - The linked Jira ticket, if the PR title/branch carries a `<JIRA-ID>` prefix (same auth pattern as `jira-pr`) — fetch it so "does this match the description" checks against the real ticket, not just the PR's own summary of itself.
-   - The full diff, with real line numbers: `gh pr diff <number>`. Also `git log <base>...<head> --oneline` for the commit sequence.
+   - The full diff, with real line numbers: `gh api repos/{owner}/{repo}/pulls/<number> -H "Accept: application/vnd.github.v3.diff"`. Also `git log <base>...<head> --oneline` for the commit sequence.
    - The base branch's version of any changed file when judging a possible regression requires seeing what existed before: `git show <base-branch>:<path>`.
 
 4. **Review along four axes**, reading full files (not just the diff hunk) whenever correctness or ripple effects depend on surrounding code:
@@ -49,7 +54,7 @@ Scoped to reviewing your **own** PRs — a second pass before merging, not a rev
      Body shape (write to a temp file rather than inlining, to avoid quoting issues):
      ```json
      {
-       "commit_id": "<headRefOid>",
+       "commit_id": "<headSha>",
        "body": "<summary + verdict (Ready to merge / Needs further work) + any unanchored findings>",
        "event": "COMMENT",
        "comments": [
@@ -57,7 +62,6 @@ Scoped to reviewing your **own** PRs — a second pass before merging, not a rev
        ]
      }
      ```
-     Get `{owner}/{repo}` from `gh repo view --json owner,name` or `git remote get-url origin`.
    - If GitHub rejects a specific inline comment (422 — line not actually part of the diff), don't fail the whole review over it: move that finding into the body text instead, note why, and resubmit.
 
 9. **Report back**: the PR URL, a one-line count summary by severity (e.g. "4 findings posted: 1 security, 1 bug, 2 nit"), and the verdict.
