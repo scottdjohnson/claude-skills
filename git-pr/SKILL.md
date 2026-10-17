@@ -3,7 +3,7 @@ name: git-pr
 description: Open a GitHub pull request from the current (or a specified) branch against the repo's default branch, using the gh CLI under Scott's account. Use when asked to "open a PR", "create a pull request", "make a PR from this branch", "submit this for review", or similar.
 ---
 
-Open a pull request from a branch using the authenticated `gh` CLI (auth via `GH_TOKEN`).
+Open a pull request from a branch using the authenticated `gh` CLI (auth via `GH_TOKEN`). PRs are created through the REST API (`gh api`) rather than `gh pr create`, because `gh pr create` uses GraphQL, which is blocked in the cloud workspace; the REST call works everywhere.
 
 1. **Verify auth**: run `gh auth status`. If it fails, stop and tell the user `GH_TOKEN` isn't set or is invalid.
 2. Run in parallel: `git status`, `git diff` (staged + unstaged), whether the current branch tracks a remote and is up to date, and `git log [default-branch]...HEAD` plus `git diff [default-branch]...HEAD` to see the **full** set of commits going into the PR — not just the latest commit.
@@ -34,12 +34,12 @@ Open a pull request from a branch using the authenticated `gh` CLI (auth via `GH
      ## Test plan
      <bulleted checklist of how this was/should be verified>
      ```
-7. Create it:
+7. Create it (`{owner}/{repo}` are filled in by `gh api` from the current repo's remote; use the repo's default branch as `base`):
    ```
-   gh pr create --title "<title>" --body "$(cat <<'EOF'
+   gh api repos/{owner}/{repo}/pulls -f title="<title>" -f head="<branch-name>" -f base="<default-branch>" -f body="$(cat <<'EOF'
    <body>
    EOF
-   )"
+   )" --jq .html_url
    ```
-8. Report the PR URL that `gh pr create` prints, and whether a screenshot was attached (or why not, if the change looked UI-affecting but capture/upload failed).
+8. Report the PR URL that the command prints, and whether a screenshot was attached (or why not, if the change looked UI-affecting but capture/upload failed).
 9. Do not merge, close, or push `--force` as part of this skill — it only opens the PR.
