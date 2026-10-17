@@ -7,6 +7,8 @@ Closing counterpart to `jira-pr`: merges the PR and marks the Jira issue Done. A
 
 GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr merge`, because those use GraphQL, which is blocked in the cloud workspace. `gh api` fills in `{owner}/{repo}` from the current repo's remote.
 
+If `$JIRA_SITE_URL` is unset, do the Setup in `jira-list` before step 6.
+
 1. **Identify the PR.** If given a PR number/URL, use it. Otherwise infer the number from the current branch:
    ```
    gh api "repos/{owner}/{repo}/pulls?head={owner}:$(git branch --show-current)&state=open" --jq '.[0].number'
@@ -43,12 +45,12 @@ GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr merge`, becaus
 
 6. **Move the Jira issue to "Done"**. If no matching transition exists or the call fails, report it clearly — the merge has already happened and isn't undone because of this.
 
-   **Atlassian MCP (preferred):** get the `cloudId` once per session with `getAccessibleAtlassianResources`. List the issue's transitions with `listJiraIssueTransitions` (if it isn't directly callable, find it with `discover` and run it via `executeRead`). Pick the transition whose target status name matches "done" case-insensitively, then apply it with `transitionJiraIssue` using that `transitionId`.
+   **Atlassian MCP (preferred):** get the `cloudId` once per session with `getAccessibleAtlassianResources` (the resource whose `url` is `https://$JIRA_SITE_URL`; see Setup in `jira-list`). List the issue's transitions with `listJiraIssueTransitions` (if it isn't directly callable, find it with `discover` and run it via `executeRead`). Pick the transition whose target status name matches "done" case-insensitively, then apply it with `transitionJiraIssue` using that `transitionId`.
 
    **curl fallback** (only when the MCP tools aren't available; needs `$JIRA_EMAIL` / `$JIRA_API_TOKEN`, see `jira-list`):
    ```
    curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" -H "Accept: application/json" \
-     "https://scottdjohnson.atlassian.net/rest/api/3/issue/<ID>/transitions"
+     "https://$JIRA_SITE_URL/rest/api/3/issue/<ID>/transitions"
    ```
    Find the transition id whose `.to.name` matches case-insensitively:
    ```
@@ -58,7 +60,7 @@ GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr merge`, becaus
    ```
    curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" -H "Content-Type: application/json" \
      -X POST -d '{"transition": {"id": "<id>"}}' \
-     "https://scottdjohnson.atlassian.net/rest/api/3/issue/<ID>/transitions"
+     "https://$JIRA_SITE_URL/rest/api/3/issue/<ID>/transitions"
    ```
 
 7. **Report back**: the merged PR's URL, the Jira issue URL, and confirmation of both the merge and the Done transition (or which one failed, if any).
