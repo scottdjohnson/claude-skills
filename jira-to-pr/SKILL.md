@@ -78,6 +78,8 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
    ```
    (Omit the `## Screenshot` section if `git-pr`'s step didn't produce an image — either the change wasn't UI-affecting, or capture/upload failed.)
 
+   **As soon as the PR exists, write its URL in a message to the user**, with its number and title, before moving on. Validation and review take a while, so the user needs to know which PR is being tracked without waiting for the final report.
+
 9. **Move the Jira issue to "Review"** now that the PR is open, using the same transitions lookup as step 5 but matching "review" on the target status name. Same fallback: report clearly if no matching transition exists or the call fails, without treating it as a fatal error.
 
    Also **post a comment** noting the PR is open, linking to it. Same non-fatal handling if this fails — report it, don't block the rest of the skill on it.
