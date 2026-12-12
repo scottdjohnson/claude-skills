@@ -34,11 +34,11 @@ If `$JIRA_SITE_URL` is unset, do the Setup in `jira-list` before step 6.
      ```
      gh api repos/{owner}/{repo}/pulls/<number>/reviews --jq 'group_by(.user.login) | map(last | {user: .user.login, state})'
      ```
-   - No check runs on the head `sha` may be failing or still running:
+   - No CI on the head `sha` may be failing or still running. Read the workflow runs, which needs only the Actions read permission:
      ```
-     gh api repos/{owner}/{repo}/commits/<sha>/check-runs --jq '[.check_runs[] | select(.status != "completed" or (.conclusion | IN("success", "skipped", "neutral") | not)) | {name, status, conclusion}]'
+     gh api "repos/{owner}/{repo}/actions/runs?head_sha=<sha>" --jq '[.workflow_runs[] | select(.status != "completed" or (.conclusion | IN("success", "skipped", "neutral") | not)) | {name, status, conclusion}]'
      ```
-     An empty list is fine (no checks configured).
+     An empty list from a non-empty run set passes; if the repo has no workflow runs for the sha at all (`.total_count` is 0), there is no CI to wait for. If the call returns 403, the token lacks Actions read: stop and tell the user rather than merging blind.
    If any of these fail, stop and report the specific reason rather than forcing the merge.
 
 4. **Land the PR and delete the remote branch**, by outcome:
