@@ -61,7 +61,7 @@ If `$JIRA_SITE_URL` is unset, do the Setup in `jira-list` before step 6.
 
 5. **Remove the worktree and local branch automatically**, without asking, when it is safe. Find the branch's worktree with `git worktree list` (skip this step if none). It is safe when both hold:
    - `git status --short` is empty in the worktree, and
-   - its head commit is on the base branch: `git fetch origin <base>` then `git merge-base --is-ancestor <head-sha> origin/<base>`. A squash or merge commit makes `ExitWorktree` call the branch's commits "unmerged" even though they landed, so this check replaces its warning.
+   - its work is on the base branch: `git fetch origin <base>`, then either `git merge-base --is-ancestor <head-sha> origin/<base>` (a merge commit) or, after a squash merge, which gives the commits new SHAs, an empty `git diff HEAD origin/<base> -- <files the PR changed>` (list them with `gh api repos/{owner}/{repo}/pulls/<number>/files --jq '.[].filename'`). Either one passing counts. `ExitWorktree` calls the branch's commits "unmerged" in both cases even though they landed, so this check replaces its warning.
 
    When safe: if the session is inside that worktree, use `ExitWorktree` with `action: "remove"` and `discard_changes: true`; otherwise run `git worktree remove <path>` and `git branch -D <branch>` from the main checkout. When not safe (uncommitted changes, or a commit that is not on the base branch), stop and show the user exactly what would be lost, and wait for a yes before removing. **Close** always lands here, because its commits never reach the base branch: list the commits and wait for the yes.
 
