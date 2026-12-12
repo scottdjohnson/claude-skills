@@ -1,6 +1,6 @@
 ---
 name: jira-to-pr
-description: Given a Jira issue ID, read the ticket, implement it in the current repo, and open a PR — branch, commit, push, PR, two rounds of self-review and fixes, all in one. Use when asked to "work on KAN-5", "implement this Jira", "do JIRA-123 and open a PR", or similar, while already in a directory that contains the relevant code.
+description: Given a Jira issue ID, read the ticket, implement it in the current repo, and open a PR — branch, commit, push, PR, validation, two rounds of self-review and fixes, all in one. Use when asked to "work on KAN-5", "implement this Jira", "do JIRA-123 and open a PR", or similar, while already in a directory that contains the relevant code.
 ---
 
 End-to-end: Jira ticket → implemented code → opened PR. Works in the current directory, which contains the code that needs to change for this ticket; if it isn't a git repo yet, one is created automatically (step 3).
@@ -71,7 +71,7 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
    <1-2 sentences on *how* it was implemented — ONLY if that's not already obvious from the summary above; skip this entirely if it'd just restate the ticket>
 
    ## Merge risk
-   **<n>/10 (<Low|Medium|High>)**: <explanation from merge-risk>
+   <the section body from merge-risk: the average score line and the per-criterion table>
 
    ## Test plan
    <the ticket's acceptance command(s), run for real, with their actual output in a code block; unit-test results don't belong here>
@@ -105,9 +105,24 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
      "https://$JIRA_SITE_URL/rest/api/3/issue/<ID>/comment"
    ```
 
-10. **Review and respond, twice.** Run two rounds on the PR just opened, each being `review-pr` followed by `pr-review-comments`. Run round 2 even when round 1 found nothing, so it reviews any fixes round 1 pushed. `review-pr` posts its findings and verdict to the PR; `pr-review-comments` fixes, replies to and resolves them.
+10. **Validate before any review.** On the pushed head (`git rev-parse HEAD` equals the PR's `.head.sha`), prove the change works by using it:
+    - **Run the app** with the `run` skill and drive it like a user: give it inputs and check its outputs against what the ticket says should happen. Cover each acceptance command from the ticket and each bullet of the ticket's description. A library or a change with no runnable app is driven through its demo or a short script instead; say so in the evidence.
+    - **Run the checks**: the project's test suite and linter, whichever exist (see the repo's workflow doc or `pyproject.toml`/`package.json`).
 
-11. **Report back**: the PR URL, the Jira issue URL, which of the two status transitions actually succeeded, whether the PR-link comment posted, and for each review round its finding counts and verdict, plus a **Recommendation** for the next step, picked from round 2's results (first match wins):
+    Record the evidence in the PR description under a `## Validation` section placed after `## Test plan`. Read the current body with `gh api repos/{owner}/{repo}/pulls/<number> --jq .body`, add or replace that section, and write it back with `gh api -X PATCH repos/{owner}/{repo}/pulls/<number> -F body=@<tmpfile>.md`. It lists, per check, the input given, the output observed, and pass or fail, with real output in code blocks:
+
+    ```
+    ## Validation
+    | Check | Input | Observed | Result |
+    |---|---|---|---|
+    | <what was exercised> | <command, keys or values given> | <output, trimmed> | pass / fail |
+    ```
+
+    Every row must pass before review starts. On a failure, fix it, commit, push, and run the whole step again, replacing the section. If a failure needs a decision only the user can make, stop and ask rather than reviewing a broken PR.
+
+11. **Review and respond, twice.** Run two rounds on the PR just opened, each being `review-pr` followed by `pr-review-comments`. Run round 2 even when round 1 found nothing, so it reviews any fixes round 1 pushed. `review-pr` posts its findings and verdict to the PR; `pr-review-comments` fixes, replies to and resolves them.
+
+12. **Report back**: the PR URL, the Jira issue URL, which of the two status transitions actually succeeded, whether the PR-link comment posted, the `## Validation` rows and their results, and for each review round its finding counts and verdict, plus a **Recommendation** for the next step, picked from round 2's results (first match wins):
     - **Answer open questions**: a `pr-review-comments` thread is waiting on clarification, or a finding needs a decision only the user can make. List each question.
     - **Run more reviews**: round 2 found or fixed a `security`, `incorrect-implementation` or `bug` finding, so the fixes have not been reviewed. Name the finding.
     - **Merge**: round 2 left nothing outstanding and `pr-review-comments` declared the PR ready. Add the merge-risk score, and `/jira-pr-finish <ID>` as the next command.

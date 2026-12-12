@@ -1,6 +1,6 @@
 ---
 name: merge-risk
-description: Score a PR's merge risk from 1 to 10 (banded Low, Medium, High) with a short explanation. Called by jira-to-pr to write the score into the PR description; otherwise comments on the PR when the score differs from the one in its description. Use when asked "how risky is this PR", "merge risk", "is this safe to merge", or similar.
+description: Score a PR's merge risk by rating five criteria from 1 to 10 and reporting their average (banded Low, Medium, High) with a short explanation. Called by jira-to-pr to write the score into the PR description; otherwise comments on the PR when the score differs from the one in its description. Use when asked "how risky is this PR", "merge risk", "is this safe to merge", or similar.
 ---
 
 Score how risky it is to merge a change, and record the score where the PR's reader will see it. The PR description holds the designated score under a `## Merge risk` heading; it is the single source of truth.
@@ -12,21 +12,23 @@ GitHub calls use the REST API (`gh api`); `{owner}/{repo}` is filled in from the
 1. **Get the change.**
    - Before a PR exists (called from `jira-to-pr`): `git diff <default-branch>...HEAD` and `git log <default-branch>...HEAD --oneline`.
    - PR exists: find the number from the argument or the current branch (`gh api "repos/{owner}/{repo}/pulls?head={owner}:$(git branch --show-current)&state=open" --jq '.[0].number'`), then fetch `gh api repos/{owner}/{repo}/pulls/<number> --jq '{body, base: .base.ref, mergeable_state}'` and the diff with `-H "Accept: application/vnd.github.v3.diff"`.
-2. **Judge the blast radius**: what breaks, and for whom, if this change is wrong. Weigh each of these:
-   - Reach: shared or core code, public contracts, auth, data, config, CI.
-   - Size: lines and files changed, and how many areas they span.
-   - Reversibility: a revert undoes it cleanly, or it migrates data or state.
-   - Verification: tests or a demo run exercise the change, and their results.
-   - Conflicts: `mergeable_state` other than `clean` raises the score.
-3. **Pick one score from 1 to 10** (10 = most likely to hurt), then name its band:
-   - **Low, 1-3**: small, additive or isolated, verified.
-   - **Medium, 4-7**: touches shared code or several areas, or is only partly verified.
-   - **High, 8-10**: changes core contracts, auth, data, config or CI, or is large, unverified or conflicting.
+2. **Rate each criterion from 1 to 10** (10 = most likely to hurt), with a few words of evidence from the diff:
 
-   Inside a band, add a point for each factor from step 2 that points the wrong way.
-4. **Write the explanation**: one or two plain sentences naming the factor that set the score.
+   | Criterion | 1-3 | 4-7 | 8-10 |
+   |---|---|---|---|
+   | Reach | new files, docs or tests only | shared code or several areas | core contracts, auth, data, config or CI |
+   | Size | under about 100 lines in one area | up to about 500 lines, or a few areas | larger or sprawling |
+   | Reversibility | a revert undoes it cleanly | a revert needs follow-up work | migrates data or state, or cannot be undone |
+   | Verification | the acceptance command and tests exercise the change | partly exercised | not exercised |
+   | Conflicts | `mergeable_state` is `clean`, or no PR exists yet | `unstable`, `behind` or `blocked` | `dirty` |
 
-The result is `**<n>/10 (<Low|Medium|High>)**: <explanation>`.
+3. **Average the five ratings**, rounded to one decimal. That average is the score. Name its band:
+   - **Low**: below 4.
+   - **Medium**: 4 up to 8.
+   - **High**: 8 or above.
+4. **Write the explanation**: one or two plain sentences naming the highest-rated criterion.
+
+The result is the section below.
 
 ## Record
 
@@ -34,12 +36,20 @@ The result is `**<n>/10 (<Low|Medium|High>)**: <explanation>`.
 
 ```
 ## Merge risk
-**<n>/10 (<band>)**: <explanation>
+**<average>/10 (<band>)**: <explanation>
+
+| Criterion | Score | Why |
+|---|---|---|
+| Reach | <n> | <evidence> |
+| Size | <n> | <evidence> |
+| Reversibility | <n> | <evidence> |
+| Verification | <n> | <evidence> |
+| Conflicts | <n> | <evidence> |
 ```
 
 **Any other call:** read the designated score from the PR body's `## Merge risk` section.
-- Same number: post nothing, and report that the designated score still holds.
-- Different number, or no designated score: post one PR comment `Merge risk: **<n>/10 (<band>)**: <explanation>`, opening with "Changed from <old>/10." when a designated score exists.
+- Same average: post nothing, and report that the designated score still holds.
+- Different average, or no designated score: post one PR comment with the same section content, headed `Merge risk:` and opening with "Changed from <old>/10." when a designated score exists.
 
   ```
   gh api repos/{owner}/{repo}/issues/<number>/comments -f body='<comment>' --jq .html_url
@@ -47,4 +57,4 @@ The result is `**<n>/10 (<Low|Medium|High>)**: <explanation>`.
 
 The PR description stays as written; only the comment records the change.
 
-Report back the score and band, the explanation, and whether a comment was posted (with its URL).
+Report back the score and band, the per-criterion ratings, the explanation, and whether a comment was posted (with its URL).
