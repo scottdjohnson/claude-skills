@@ -1,0 +1,48 @@
+# claude-skills
+
+Personal [Claude Code](https://claude.com/claude-code) skills. Each folder holds one `SKILL.md`; Claude loads it when a request matches its description.
+
+## Skills
+
+### Git / GitHub
+
+| Skill | What it does |
+| --- | --- |
+| `git-branch` | Create a new branch off the repo's default branch. |
+| `git-commit` | Stage and commit changes with a message that explains why. |
+| `git-pr` | Open a GitHub PR against the default branch using `gh`. |
+| `git-repo` | Create a new GitHub repo (private by default) using `gh`. |
+
+### Jira
+
+| Skill | What it does |
+| --- | --- |
+| `jira-create` | Create a Jira issue from a title and description. |
+| `jira-list` | List your open Jira issues. |
+| `jira-to-pr` | Take a Jira ID, implement it, open a PR, validate, and run two rounds of independent subagent review. |
+| `jira-pr-finish` | Merge (squash), wrap up, or close a PR, then delete its branch and worktree and update the Jira issue. |
+
+### Pull requests
+
+| Skill | What it does |
+| --- | --- |
+| `review-pr` | Self-review a PR and post severity-tagged findings. |
+| `pr-review-comments` | Fix or reply to review comments and declare the PR ready to merge. |
+| `merge-risk` | Score a PR's merge risk (Low / Medium / High). |
+
+## Setup
+
+Jira skills use the Atlassian MCP connector, falling back to `curl`. They need:
+
+- `JIRA_SITE_URL`: your Atlassian site, e.g. `yourcompany.atlassian.net`.
+- `JIRA_PROJECT_KEY`: project key for `jira-create`, e.g. `KAN`.
+
+Missing values are requested on first use. Git skills need an authenticated `gh` CLI.
+
+## Install
+
+Symlink or copy a skill folder into `~/.claude/skills/`:
+
+```sh
+ln -s "$PWD/git-commit" ~/.claude/skills/git-commit
+```
