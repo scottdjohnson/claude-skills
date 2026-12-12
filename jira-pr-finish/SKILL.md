@@ -1,17 +1,22 @@
 ---
 name: jira-pr-finish
-description: Merge an open PR (squash, delete branch) and move its linked Jira issue to Done — the closing counterpart to jira-to-pr. Use when asked to "finish this PR", "close out KAN-5", "this PR is done, merge it", "wrap up the ticket", or similar.
+description: Finish a PR — merge an open one (squash), wrap up one already merged by hand, or close one without merging — then delete its branch and worktree and update its linked Jira issue. The closing counterpart to jira-to-pr. Use when asked to "finish this PR", "close out KAN-5", "this PR is done, merge it", "I merged it, clean up", "close this PR", "abandon KAN-5", or similar.
 ---
 
-Closing counterpart to `jira-to-pr`: merges the PR and marks the Jira issue Done. Assumes the PR already exists and has been reviewed — this skill doesn't request review or wait for one.
+Closing counterpart to `jira-to-pr`. A PR ends one of three ways, and each cleans up its branch, worktree and Jira issue:
+- **Merge**: the PR is open, so merge it (squash), and the Jira issue goes to Done.
+- **Already merged**: someone merged it by hand, so skip the merge, and the Jira issue goes to Done.
+- **Close**: the user asked to close, abandon or drop it, so close the PR unmerged, and the Jira issue goes back to the backlog.
+
+Assumes the PR already exists and has been reviewed — this skill doesn't request review or wait for one.
 
 GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr merge`, because those use GraphQL, which is blocked in the cloud workspace. `gh api` fills in `{owner}/{repo}` from the current repo's remote.
 
 If `$JIRA_SITE_URL` is unset, do the Setup in `jira-list` before step 6.
 
-1. **Identify the PR.** If given a PR number/URL, use it. Otherwise infer the number from the current branch:
+1. **Identify the PR.** If given a PR number/URL, use it. If given a Jira ID (`VAN-9`, or a bare number that is not a PR in this repo), find the PR whose title starts with `<ID>:`. Otherwise infer it from the current branch, looking at every state so a PR merged by hand is found:
    ```
-   gh api "repos/{owner}/{repo}/pulls?head={owner}:$(git branch --show-current)&state=open" --jq '.[0].number'
+   gh api "repos/{owner}/{repo}/pulls?head={owner}:$(git branch --show-current)&state=all" --jq '.[0].number'
    ```
    If no PR is associated with the current branch and none was given, stop and ask. Then fetch its details (the list endpoint omits `mergeable`):
    ```
@@ -20,8 +25,10 @@ If `$JIRA_SITE_URL` is unset, do the Setup in `jira-list` before step 6.
 
 2. **Identify the linked Jira ID**, needed for step 6. Parse it from the PR title's `<JIRA-ID>:` prefix, or from the branch name (`<JIRA-ID>-...` — strip a leading `worktree-` if the branch was created by `jira-to-pr`'s `EnterWorktree` step). If neither yields a clear ID, ask for it rather than skipping the Jira transition silently.
 
-3. **Verify it's actually mergeable** before touching anything:
-   - `state` must be `open` (not already merged/closed).
+3. **Pick the outcome.** `merged` is `true`: **Already merged**. The user asked to close, abandon or drop it: **Close**. Otherwise: **Merge**. If `state` is `closed` and `merged` is `false`, the PR is already closed: treat it as **Close** and skip the `state=closed` call in step 4.
+
+   For **Merge** only, verify it's actually mergeable before touching anything (skip the rest of this step otherwise):
+   - `state` must be `open`.
    - `mergeable` must be `true` — if `false` or `mergeable_state` is `dirty` (conflicts), stop and report; don't attempt to resolve conflicts as part of this skill. If `mergeable` is `null`, GitHub is still computing it — re-fetch after a few seconds.
    - No reviewer's latest review may be `CHANGES_REQUESTED`:
      ```
@@ -34,25 +41,40 @@ If `$JIRA_SITE_URL` is unset, do the Setup in `jira-list` before step 6.
      An empty list is fine (no checks configured).
    If any of these fail, stop and report the specific reason rather than forcing the merge.
 
-4. **Merge it** (squash), then delete the branch:
+4. **Land the PR and delete the remote branch**, by outcome:
+   - **Merge**: squash-merge it.
+     ```
+     gh api -X PUT repos/{owner}/{repo}/pulls/<number>/merge -f merge_method=squash
+     ```
+     If the merge call is rejected (branch protection, not mergeable), report GitHub's message and stop.
+   - **Already merged**: nothing to merge.
+   - **Close**: close it unmerged.
+     ```
+     gh api -X PATCH repos/{owner}/{repo}/pulls/<number> -f state=closed
+     ```
+
+   Then delete the branch (a branch GitHub already deleted returns 422, which is fine):
    ```
-   gh api -X PUT repos/{owner}/{repo}/pulls/<number>/merge -f merge_method=squash
    gh api -X DELETE repos/{owner}/{repo}/git/refs/heads/<branch>
    ```
-   If the merge call is rejected (branch protection, not mergeable), report GitHub's message and stop. If only the branch deletion fails, report it but treat the merge as done.
+   If only the branch deletion fails, report it but treat the PR as finished.
 
-5. **Clean up the worktree**, if the session is currently inside one for this branch: use `ExitWorktree` with `action: "remove"`. If it refuses because of uncommitted changes or unmerged commits, stop and confirm with the user before retrying with `discard_changes: true` — never silently discard work. If the session isn't in a worktree for this branch, skip this step.
+5. **Remove the worktree and local branch automatically**, without asking, when it is safe. Find the branch's worktree with `git worktree list` (skip this step if none). It is safe when both hold:
+   - `git status --short` is empty in the worktree, and
+   - its head commit is on the base branch: `git fetch origin <base>` then `git merge-base --is-ancestor <head-sha> origin/<base>`. A squash or merge commit makes `ExitWorktree` call the branch's commits "unmerged" even though they landed, so this check replaces its warning.
 
-6. **Move the Jira issue to "Done"**. If no matching transition exists or the call fails, report it clearly — the merge has already happened and isn't undone because of this.
+   When safe: if the session is inside that worktree, use `ExitWorktree` with `action: "remove"` and `discard_changes: true`; otherwise run `git worktree remove <path>` and `git branch -D <branch>` from the main checkout. When not safe (uncommitted changes, or a commit that is not on the base branch), stop and show the user exactly what would be lost, and wait for a yes before removing. **Close** always lands here, because its commits never reach the base branch: list the commits and wait for the yes.
 
-   **Atlassian MCP (preferred):** get the `cloudId` once per session with `getAccessibleAtlassianResources` (the resource whose `url` is `https://$JIRA_SITE_URL`; see Setup in `jira-list`). List the issue's transitions with `listJiraIssueTransitions` (if it isn't directly callable, find it with `discover` and run it via `executeRead`). Pick the transition whose target status name matches "done" case-insensitively, then apply it with `transitionJiraIssue` using that `transitionId`.
+6. **Update the Jira issue.** **Merge** and **Already merged**: move it to "Done". **Close**: move it to "Backlog" (or "To Do" if there is no Backlog status) and post a comment `PR closed without merging: <PR URL>` with `addOrEditJiraIssueComment`. If no matching transition exists or the call fails, report it clearly — the PR has already been finished and isn't undone because of this.
+
+   **Atlassian MCP (preferred):** get the `cloudId` once per session with `getAccessibleAtlassianResources` (the resource whose `url` is `https://$JIRA_SITE_URL`; see Setup in `jira-list`). List the issue's transitions with `listJiraIssueTransitions` (if it isn't directly callable, find it with `discover` and run it via `executeRead`). Pick the transition whose target status name matches the one above case-insensitively, then apply it with `transitionJiraIssue` using that `transitionId`.
 
    **curl fallback** (only when the MCP tools aren't available; needs `$JIRA_EMAIL` / `$JIRA_API_TOKEN`, see `jira-list`):
    ```
    curl -s -u "$JIRA_EMAIL:$JIRA_API_TOKEN" -H "Accept: application/json" \
      "https://$JIRA_SITE_URL/rest/api/3/issue/<ID>/transitions"
    ```
-   Find the transition id whose `.to.name` matches case-insensitively:
+   Find the transition id whose `.to.name` matches the status above case-insensitively (shown for Done):
    ```
    jq -r '.transitions[] | select(.to.name | test("done"; "i")) | .id'
    ```
@@ -63,4 +85,4 @@ If `$JIRA_SITE_URL` is unset, do the Setup in `jira-list` before step 6.
      "https://$JIRA_SITE_URL/rest/api/3/issue/<ID>/transitions"
    ```
 
-7. **Report back**: the merged PR's URL, the Jira issue URL, and confirmation of both the merge and the Done transition (or which one failed, if any).
+7. **Report back**: the outcome (merged, already merged or closed), the PR's URL, the Jira issue URL, the Jira status it moved to, whether the worktree and branches were removed, and which step failed, if any.
