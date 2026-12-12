@@ -1,9 +1,9 @@
 ---
 name: jira-pr-finish
-description: Merge an open PR (squash, delete branch) and move its linked Jira issue to Done — the closing counterpart to jira-pr. Use when asked to "finish this PR", "close out KAN-5", "this PR is done, merge it", "wrap up the ticket", or similar.
+description: Merge an open PR (squash, delete branch) and move its linked Jira issue to Done — the closing counterpart to jira-to-pr. Use when asked to "finish this PR", "close out KAN-5", "this PR is done, merge it", "wrap up the ticket", or similar.
 ---
 
-Closing counterpart to `jira-pr`: merges the PR and marks the Jira issue Done. Assumes the PR already exists and has been reviewed — this skill doesn't request review or wait for one.
+Closing counterpart to `jira-to-pr`: merges the PR and marks the Jira issue Done. Assumes the PR already exists and has been reviewed — this skill doesn't request review or wait for one.
 
 GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr merge`, because those use GraphQL, which is blocked in the cloud workspace. `gh api` fills in `{owner}/{repo}` from the current repo's remote.
 
@@ -18,7 +18,7 @@ If `$JIRA_SITE_URL` is unset, do the Setup in `jira-list` before step 6.
    gh api repos/{owner}/{repo}/pulls/<number> --jq '{number, title, url: .html_url, branch: .head.ref, sha: .head.sha, state, merged, mergeable, mergeable_state}'
    ```
 
-2. **Identify the linked Jira ID**, needed for step 6. Parse it from the PR title's `<JIRA-ID>:` prefix, or from the branch name (`<JIRA-ID>-...` — strip a leading `worktree-` if the branch was created by `jira-pr`'s `EnterWorktree` step). If neither yields a clear ID, ask for it rather than skipping the Jira transition silently.
+2. **Identify the linked Jira ID**, needed for step 6. Parse it from the PR title's `<JIRA-ID>:` prefix, or from the branch name (`<JIRA-ID>-...` — strip a leading `worktree-` if the branch was created by `jira-to-pr`'s `EnterWorktree` step). If neither yields a clear ID, ask for it rather than skipping the Jira transition silently.
 
 3. **Verify it's actually mergeable** before touching anything:
    - `state` must be `open` (not already merged/closed).

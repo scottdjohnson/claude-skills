@@ -1,6 +1,6 @@
 ---
-name: jira-pr
-description: Given a Jira issue ID, read the ticket, implement it in the current repo, and open a PR — branch, commit, push, PR, all in one. Use when asked to "work on KAN-5", "implement this Jira", "do JIRA-123 and open a PR", or similar, while already in a directory that contains the relevant code.
+name: jira-to-pr
+description: Given a Jira issue ID, read the ticket, implement it in the current repo, and open a PR — branch, commit, push, PR, two rounds of self-review and fixes, all in one. Use when asked to "work on KAN-5", "implement this Jira", "do JIRA-123 and open a PR", or similar, while already in a directory that contains the relevant code.
 ---
 
 End-to-end: Jira ticket → implemented code → opened PR. Works in the current directory, which contains the code that needs to change for this ticket; if it isn't a git repo yet, one is created automatically (step 3).
@@ -58,7 +58,7 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
    KAN-5: Add dark mode toggle to settings page
    ```
 
-8. **Push and open the PR by following `git-pr`'s steps** (auth check, push, UI-screenshot detection/capture/upload, PR creation via the REST API) rather than repeating them here — this skill only adds the Jira-specific body content, layered into `git-pr`'s body shape:
+8. **Push and open the PR by following `git-pr`'s steps** (auth check, push, UI-screenshot detection/capture/upload, PR creation via the REST API) rather than repeating them here — this skill only adds the Jira-specific body content, layered into `git-pr`'s body shape. Before drafting the body, run the `merge-risk` skill as called from `jira-to-pr` and put the `## Merge risk` section it returns into the body:
    ```
    ## Summary
    <1-3 bullets summarizing what the Jira ticket asks for>
@@ -70,8 +70,11 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
 
    <1-2 sentences on *how* it was implemented — ONLY if that's not already obvious from the summary above; skip this entirely if it'd just restate the ticket>
 
+   ## Merge risk
+   **<n>/10 (<Low|Medium|High>)**: <explanation from merge-risk>
+
    ## Test plan
-   <bulleted checklist>
+   <the ticket's acceptance command(s), run for real, with their actual output in a code block; unit-test results don't belong here>
    ```
    (Omit the `## Screenshot` section if `git-pr`'s step didn't produce an image — either the change wasn't UI-affecting, or capture/upload failed.)
 
@@ -102,4 +105,11 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
      "https://$JIRA_SITE_URL/rest/api/3/issue/<ID>/comment"
    ```
 
-10. **Report back**: the PR URL, the Jira issue URL, which of the two status transitions actually succeeded, and whether the PR-link comment posted. The worktree is left on disk (not cleaned up automatically) — only exit/remove it if asked.
+10. **Review and respond, twice.** Run two rounds on the PR just opened, each being `review-pr` followed by `pr-review-comments`. Run round 2 even when round 1 found nothing, so it reviews any fixes round 1 pushed. `review-pr` posts its findings and verdict to the PR; `pr-review-comments` fixes, replies to and resolves them.
+
+11. **Report back**: the PR URL, the Jira issue URL, which of the two status transitions actually succeeded, whether the PR-link comment posted, and for each review round its finding counts and verdict, plus a **Recommendation** for the next step, picked from round 2's results (first match wins):
+    - **Answer open questions**: a `pr-review-comments` thread is waiting on clarification, or a finding needs a decision only the user can make. List each question.
+    - **Run more reviews**: round 2 found or fixed a `security`, `incorrect-implementation` or `bug` finding, so the fixes have not been reviewed. Name the finding.
+    - **Merge**: round 2 left nothing outstanding and `pr-review-comments` declared the PR ready. Add the merge-risk score, and `/jira-pr-finish <ID>` as the next command.
+
+    Give the reason in one sentence. The worktree is left on disk (not cleaned up automatically) — only exit/remove it if asked.
