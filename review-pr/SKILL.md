@@ -20,7 +20,7 @@ GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr diff`/`gh repo
 
 3. **Gather full context:**
    - The PR title + body — the stated intent, i.e. what the diff is supposed to do.
-   - The linked Jira ticket, if the PR title/branch carries a `<JIRA-ID>` prefix (same auth pattern as `jira-pr`) — fetch it so "does this match the description" checks against the real ticket, not just the PR's own summary of itself.
+   - The linked Jira ticket, if the PR title/branch carries a `<JIRA-ID>` prefix (same auth pattern as `jira-to-pr`) — fetch it so "does this match the description" checks against the real ticket, not just the PR's own summary of itself.
    - The full diff, with real line numbers: `gh api repos/{owner}/{repo}/pulls/<number> -H "Accept: application/vnd.github.v3.diff"`. Also `git log <base>...<head> --oneline` for the commit sequence.
    - The base branch's version of any changed file when judging a possible regression requires seeing what existed before: `git show <base-branch>:<path>`.
 

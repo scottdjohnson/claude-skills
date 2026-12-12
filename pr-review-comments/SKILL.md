@@ -11,7 +11,7 @@ GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr comment`/`gh r
    ```
    If none is associated with the current branch and none was given, stop and ask.
 
-2. **Make sure the working directory is on the PR's branch.** Compare `git branch --show-current` to the PR's `branch` (`.head.ref`). If they don't match, stop and ask how to proceed (e.g. switch to the worktree `jira-pr` created for that branch) rather than editing the wrong checkout.
+2. **Make sure the working directory is on the PR's branch.** Compare `git branch --show-current` to the PR's `branch` (`.head.ref`). If they don't match, stop and ask how to proceed (e.g. switch to the worktree `jira-to-pr` created for that branch) rather than editing the wrong checkout.
 
 3. **Fetch all the feedback.** The plain REST comment endpoints don't expose thread-resolution status, so inline review threads need either GraphQL or, in the cloud workspace (where GraphQL is blocked), the `ccr` route — otherwise there's no way to tell an already-resolved thread from an open one.
 

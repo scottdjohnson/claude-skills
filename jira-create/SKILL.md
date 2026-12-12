@@ -21,7 +21,11 @@ If either is missing, don't fail — ask the user for whichever are missing:
 - **`JIRA_SITE_URL`** — their Atlassian site, e.g. `yourcompany.atlassian.net`.
 - **`JIRA_PROJECT_KEY`** — the project key to file issues in, e.g. `KAN` (visible in issue keys like `KAN-123`, or under Project Settings).
 
-Then persist them so this only happens once: detect the shell rc file (`$SHELL` → `~/.zshrc` for zsh, `~/.bashrc` or `~/.bash_profile` for bash) and append an `export` line for each missing var — append, don't overwrite, and don't duplicate ones already set. Also `export` them in the current session so this run can continue immediately, and tell the user what was saved and where.
+Then persist them so this only happens once:
+- `JIRA_SITE_URL` is the same across projects: detect the shell rc file (`$SHELL` → `~/.zshrc` for zsh, `~/.bashrc` or `~/.bash_profile` for bash) and append an `export` line — append, don't overwrite, and don't duplicate if already set.
+- `JIRA_PROJECT_KEY` differs per project: write it under `env` in the current project's `.claude/settings.local.json` (create the file if needed, merge with existing keys). Project settings override a same-named shell export, so a global default in the rc file stays valid for other projects. Don't write it to the rc file.
+
+Also `export` both in the current session so this run can continue immediately, and tell the user what was saved and where.
 
 ## Atlassian MCP (preferred)
 
