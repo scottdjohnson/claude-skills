@@ -55,6 +55,8 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
 
 6. **Implement the ticket** in the code, using the summary + description as the spec. Keep the change scoped to what the ticket actually asks for — don't expand scope based on assumptions. If the ticket is too vague or ambiguous to implement confidently, stop and ask rather than guessing.
 
+   **Keep a list of decisions** as you go: each high-level decision or expectation that shapes the implementation, whether it comes from the ticket or from the user's answer to one of your questions. Record architectural choices and expectations only, not code details; the diff holds those. Step 8 writes the list into the PR.
+
 7. **Commit**, following `git-commit`'s conventions (stage specific files, never `-A`/`.`, never commit secrets). Prefix the commit message with the Jira ID, e.g.:
    ```
    KAN-5: Add dark mode toggle to settings page
@@ -75,9 +77,15 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
    ## Merge risk
    <the section body from merge-risk: the average score line and the per-criterion table>
 
+   ## Decisions
+   Settled with the ticket author and the user. Reviews check that the code keeps them.
+   - **<decision>**: <the expectation, in one line> _(ticket | user)_
+
    ## Test plan
    <the ticket's acceptance command(s), run for real, with their actual output in a code block; unit-test results don't belong here>
    ```
+   If there are no decisions beyond what the ticket states, write `None beyond the ticket.` under `## Decisions`; never omit the section.
+
    (Omit the `## Screenshot` section if `git-pr`'s step didn't produce an image — either the change wasn't UI-affecting, or capture/upload failed.)
 
    **As soon as the PR exists, write its URL in a message to the user**, with its number and title, before moving on. Validation and review take a while, so the user needs to know which PR is being tracked without waiting for the final report.
@@ -128,7 +136,8 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
 
     **Run each `review-pr` in a fresh subagent** (the `Agent` tool, `general-purpose`), so the reviewer reads the PR cold, without the author's context: the ticket discussion, the implementation reasoning, earlier review rounds and this conversation. Its prompt is self-contained and holds only:
     - the repo and PR number, and the worktree path so it can read full files,
-    - the instruction to run the `review-pr` skill on that PR and post its review,
+    - the instruction to run the `review-pr` skill on that PR and post its review, with every persona,
+    - a reminder that the PR's `## Decisions` section is binding: it checks the code against it, and raises a question instead of contradicting it,
     - a request to report back the finding counts, the verdict and the review's URL.
 
     The reviewer judges the PR from its description, diff and linked ticket alone. `pr-review-comments` stays in this thread, because fixing and replying needs the author's context. Use a new subagent for round 2, never a continued one, so it does not inherit round 1's view.

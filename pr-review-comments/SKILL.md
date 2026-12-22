@@ -67,6 +67,8 @@ GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr comment`/`gh r
    - **Decline** — the ask is clear, but out of scope for this PR, already handled elsewhere, or you disagree with the suggestion (and can say why).
    - **Needs clarification** — too ambiguous to act on confidently; don't guess.
 
+   **Decisions are binding.** The PR body's `## Decisions` section lists what was settled with the ticket author and the user. A `decision-violation` finding is a **Fix**: bring the code back in line. A `decision-concern` finding, or any comment whose fix would contradict a decision, is **Needs clarification**: reply asking the user to confirm or change the decision, and leave the code as it is. When the user changes a decision, update that section of the PR body in the same commit round, so later reviews check the new decision.
+
 6. **Make the "Fix" changes**, scoped to what each comment actually asks for — don't use review feedback as license to refactor unrelated code nearby.
 
 7. **Reply on the thread for every "Decline" or "Needs clarification" comment** — the decision has to be visible where the reviewer will see it, not just in the final chat report:

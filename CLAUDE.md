@@ -15,7 +15,7 @@
 - Write commit messages that explain *why*, not just what changed — 1-2 sentences, following the repo's existing commit style/conventions where one exists.
 - Create new commits rather than amending, unless told otherwise. Never force-push, skip hooks, or rewrite published history without explicit instruction.
 - Never push or open PRs without being asked.
-- Never commit or push directly to `main` or `master`. Make every code change on a new branch and merge it through a pull request.
+- This repo holds internal tools, not shipped software, so changes may be committed and pushed straight to `main` without a branch or PR. This exception is for this repo only.
 
 ## Testing
 - Before calling something done: run the relevant tests/build/lint if they exist, and report actual results rather than assuming success.
