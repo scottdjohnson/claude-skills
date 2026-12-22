@@ -5,15 +5,15 @@ description: Self-review a PR you authored through reviewer personas (Architectu
 
 Scoped to reviewing your **own** PRs — a second pass before merging, not a review of someone else's work.
 
-**Personas.** The review is run through personas, each with its own criteria file in `criteria/` next to this file:
+**Personas.** The review is run through personas, each with its own file of criteria in `personas/` next to this file:
 
 | Persona | Criteria file |
 |---|---|
-| Architecture | `criteria/architecture.md` |
-| Clean Code | `criteria/clean-code.md` |
-| Security | `criteria/security.md` |
-| QA | `criteria/qa.md` |
-| Performance and Reliability | `criteria/performance-reliability.md` |
+| Architecture | `personas/architecture.md` |
+| Clean Code | `personas/clean-code.md` |
+| Security | `personas/security.md` |
+| QA | `personas/qa.md` |
+| Performance and Reliability | `personas/performance-reliability.md` |
 
 Run all of them by default. If the request names one (e.g. "security review of PR 12"), run only that persona. To add a criterion, edit the persona's file; to add a persona, add a file and a row here. Criteria live only in those files, not in this one.
 
@@ -36,7 +36,7 @@ GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr diff`/`gh repo
    - The full diff, with real line numbers: `gh api repos/{owner}/{repo}/pulls/<number> -H "Accept: application/vnd.github.v3.diff"`. Also `git log <base>...<head> --oneline` for the commit sequence.
    - The base branch's version of any changed file when judging a possible regression requires seeing what existed before: `git show <base-branch>:<path>`.
 
-4. **Review once per persona.** For each persona in scope, read its criteria file and review the whole PR through that lens only, reading full files (not just the diff hunk) whenever correctness or ripple effects depend on surrounding code. Tag each finding with the persona that raised it. When several personas raise the same defect, report it once and name them all.
+4. **Review once per persona.** For each persona in scope, read its persona file and review the whole PR through that lens only, reading full files (not just the diff hunk) whenever correctness or ripple effects depend on surrounding code. Tag each finding with the persona that raised it. When several personas raise the same defect, report it once and name them all.
 
 5. **Severity-tag every finding**, most to least serious:
    - `security` — exploitable vulnerability.
