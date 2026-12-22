@@ -20,6 +20,7 @@ Personal [Claude Code](https://claude.com/claude-code) skills. Each folder holds
 | `jira-create` | Create a Jira issue from a title and description. |
 | `jira-list` | List your open Jira issues. |
 | `jira-to-pr` | Take a Jira ID, implement it, open a PR, validate, and run two rounds of independent subagent review. |
+| `jira-todo-to-pr` | Run `jira-to-pr` for every To Do issue in `JIRA_PROJECT_KEY`, stacking PRs for blocked issues, then report review and merge order. |
 | `jira-pr-finish` | Merge (squash), wrap up, or close a PR, then delete its branch and worktree and update the Jira issue. |
 
 ### Pull requests
@@ -35,9 +36,11 @@ Personal [Claude Code](https://claude.com/claude-code) skills. Each folder holds
 Jira skills use the Atlassian MCP connector, falling back to `curl`. They need:
 
 - `JIRA_SITE_URL`: your Atlassian site, e.g. `yourcompany.atlassian.net`.
-- `JIRA_PROJECT_KEY`: project key for `jira-create`, e.g. `KAN`.
+- `JIRA_PROJECT_KEY`: project key for `jira-create` and `jira-todo-to-pr`, e.g. `KAN`.
 
-Missing values are requested on first use. Git skills need an authenticated `gh` CLI.
+Missing values are requested on first use, except that `jira-todo-to-pr` stops if `JIRA_PROJECT_KEY` is unset. Set it under `env` in the project's `.claude/settings.local.json`.
+
+Git skills need an authenticated `gh` CLI.
 
 ## Install
 
