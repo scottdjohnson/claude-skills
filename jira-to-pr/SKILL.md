@@ -31,6 +31,8 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
    ```
    e.g. `KAN-5-add-dark-mode-toggle`, passed as `EnterWorktree`'s `name`. Keep the Jira ID uppercase as-is. Every step from here on runs inside this worktree.
 
+   **Stacked PR:** if the caller gives a base branch other than the default branch, `EnterWorktree` can't branch from it. Run `git fetch origin <base>` and `git worktree add --no-track -b <name> .claude/worktrees/<name> origin/<base>`, then call `EnterWorktree` with that `path`. Use `<base>` wherever later steps, including `git-pr` and `merge-risk`, say default branch.
+
 5. **Move the Jira issue to "In Progress"** now that work is starting. If no matching transition exists (workflow doesn't have one, or it's already past this status) or the call fails, report it clearly but don't let it block implementation.
 
    **Atlassian MCP:** list the issue's transitions with `listJiraIssueTransitions` (if it isn't directly callable, find it with `discover` and run it via `executeRead`). Pick the transition whose target status name matches "in progress" case-insensitively, then apply it with `transitionJiraIssue` using that `transitionId`.

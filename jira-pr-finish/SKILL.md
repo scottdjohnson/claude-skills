@@ -29,6 +29,7 @@ If `$JIRA_SITE_URL` is unset, do the Setup in `jira-list` before step 6.
 
    For **Merge** only, verify it's actually mergeable before touching anything (skip the rest of this step otherwise):
    - `state` must be `open`.
+   - The PR's `.base.ref` must be the default branch. Otherwise it is stacked on an unmerged PR: stop and say to finish that one first.
    - `mergeable` must be `true` — if `false` or `mergeable_state` is `dirty` (conflicts), stop and report; don't attempt to resolve conflicts as part of this skill. If `mergeable` is `null`, GitHub is still computing it — re-fetch after a few seconds.
    - No reviewer's latest review may be `CHANGES_REQUESTED`:
      ```
@@ -52,6 +53,13 @@ If `$JIRA_SITE_URL` is unset, do the Setup in `jira-list` before step 6.
      ```
      gh api -X PATCH repos/{owner}/{repo}/pulls/<number> -f state=closed
      ```
+
+   **Stacked PRs:** deleting a branch closes the PRs based on it, so for **Merge** and **Already merged** first move each one to the default branch:
+   ```
+   gh api "repos/{owner}/{repo}/pulls?base=<branch>&state=open" --jq '.[].number'
+   gh api -X PATCH repos/{owner}/{repo}/pulls/<child> -f base=<default-branch>
+   ```
+   Then, in each child's worktree, `git fetch origin`, `git merge origin/<default-branch>` and `git push`. The squash gives the parent's commits new SHAs, so conflicts can appear: where the default branch's side only repeats the parent's changes, keep the child's side; otherwise stop and report. For **Close**, if any PR is based on this branch, stop and ask.
 
    Then delete the branch (a branch GitHub already deleted returns 422, which is fine):
    ```
