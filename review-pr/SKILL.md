@@ -59,7 +59,7 @@ GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr diff`/`gh repo
 
 8. **Post the findings, summary, and verdict to the PR** as a single review (not one comment per finding, so it lands as one event):
    - For each finding whose `file:line` falls inside a changed diff hunk, add it as an inline comment: `path`, `line`, `side` (`"RIGHT"` for a line in the new version, `"LEFT"` for a regression pointing at removed code), body prefixed with its tag and persona, e.g. `**[security · Security]** ...`.
-   - Findings that can't be anchored to a diff line (cross-cutting concerns, or a line outside any hunk) go in the review's overall body instead — never dropped.
+   - Findings that can't be anchored to a diff line (cross-cutting concerns, or a line outside any hunk) go in the review's overall body instead — never dropped. Give each the same `**[tag · Persona]**` header, one per line, so every finding names its persona wherever it lands. When several personas raised one defect, list them all in the header, e.g. `**[bug · QA, Architecture]**`.
    - Submit with `event: "COMMENT"` always — GitHub doesn't allow approving or requesting changes on your own PR, and a self-review shouldn't gate merge on its own anyway:
      ```
      gh api repos/{owner}/{repo}/pulls/<number>/reviews --method POST --input <tmpfile>.json
