@@ -47,10 +47,17 @@ GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr comment`/`gh r
    gh api repos/{owner}/{repo}/pulls/<number>/reviews     # review-level summaries (APPROVED/CHANGES_REQUESTED/COMMENTED bodies)
    ```
 
+**Mark every post.** The skill posts under the author's GitHub account, so every reply and PR comment in steps 4, 7 and 9 starts with this line, followed by a blank line:
+```
+🤖 **Automated comment from the `pr-review-comments` skill (Claude Code), not written by the author.**
+```
+
 4. **Reconcile threads a prior pass already fixed but never confirmed.** Before triaging anything new: for each still-open (`isResolved: false`) inline thread, check whether the *current* code on this branch already addresses what it's asking for (e.g. a previous run of this skill made the fix and pushed it, but the thread was left open). If so:
    - Reply confirming it, naming the commit that fixed it:
      ```
-     gh api repos/{owner}/{repo}/pulls/<number>/comments/<databaseId>/replies -f body="Fixed in <sha> — <one line on what changed>."
+     gh api repos/{owner}/{repo}/pulls/<number>/comments/<databaseId>/replies -f body="<marker line>
+
+Fixed in <sha> — <one line on what changed>."
      ```
    - Resolve the thread. Cloud workspace:
      ```
@@ -74,11 +81,15 @@ GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr comment`/`gh r
 7. **Reply on the thread for every "Decline" or "Needs clarification" comment** — the decision has to be visible where the reviewer will see it, not just in the final chat report:
    - Inline review comment (has a `databaseId` from step 3): reply in the same thread:
      ```
-     gh api repos/{owner}/{repo}/pulls/<number>/comments/<databaseId>/replies -f body="<reply>"
+     gh api repos/{owner}/{repo}/pulls/<number>/comments/<databaseId>/replies -f body="<marker line>
+
+<reply>"
      ```
    - General discussion comment or review-summary body (no threading in the REST API): post a new PR comment that quotes or references what it's responding to:
      ```
-     gh api repos/{owner}/{repo}/issues/<number>/comments -f body="<reply, referencing the point being addressed>"
+     gh api repos/{owner}/{repo}/issues/<number>/comments -f body="<marker line>
+
+<reply, referencing the point being addressed>"
      ```
    Keep replies short and specific: for a decline, say why (scope, disagreement + reasoning, already covered); for clarification, ask the precise question blocking you. Don't resolve these threads — resolution here is the reviewer's call, not this skill's (contrast with step 4, which only resolves threads whose fix is already verifiably in the code).
 
@@ -95,7 +106,9 @@ GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr comment`/`gh r
 
    - **If fully resolved**: post a summary PR comment saying so — briefly list what was fixed (with commit sha) and what was declined (with reasoning), and state it's ready to merge:
      ```
-     gh api repos/{owner}/{repo}/issues/<number>/comments -f body="<summary>"
+     gh api repos/{owner}/{repo}/issues/<number>/comments -f body="<marker line>
+
+<summary>"
      ```
    - **If not fully resolved**: don't post that comment. The final report (step 10) must say exactly what's still outstanding instead.
 

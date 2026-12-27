@@ -49,7 +49,7 @@ The result is the section below.
 
 **Any other call:** read the designated score from the PR body's `## Merge risk` section.
 - Same average: post nothing, and report that the designated score still holds.
-- Different average, or no designated score: post one PR comment with the same section content, headed `Merge risk:` and opening with "Changed from <old>/10." when a designated score exists.
+- Different average, or no designated score: post one PR comment that starts with the line `🤖 **Automated comment from the merge-risk skill (Claude Code), not written by the author.**` (the comment appears under the author's GitHub account), then a blank line, then the same section content, headed `Merge risk:` and opening with "Changed from <old>/10." when a designated score exists.
 
   ```
   gh api repos/{owner}/{repo}/issues/<number>/comments -f body='<comment>' --jq .html_url

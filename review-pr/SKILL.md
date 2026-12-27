@@ -53,11 +53,16 @@ GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr diff`/`gh repo
 6. **Report in chat first**: findings ordered most-to-least severe, each with `file:line`, its severity tag, its persona, a one-sentence summary of the defect, and — for `security`/`decision-violation`/`incorrect-implementation`/`bug` — the concrete failure scenario (what input/state triggers it). If there's nothing to flag, say so plainly rather than manufacturing nits.
 
 7. **Write a summary and a merge verdict.** The summary is a few sentences on what the PR does and the overall state of the review (not a restatement of the findings list). The verdict is one of:
-   - **Ready to merge** — no `security`, `decision-violation`, `incorrect-implementation`, `bug`, or `needs-validation` findings outstanding. `code-quality`/`nit` findings and `decision-concern` questions don't block this by default — call them out as optional follow-ups, and list each `decision-concern` for the user.
+   - **Ready to merge** — no `security`, `decision-violation`, `incorrect-implementation`, `bug`, or `needs-validation` findings outstanding, and no open question. `code-quality`/`nit` findings don't block this by default — call them out as optional follow-ups.
    - **Needs further work** — at least one `security`, `decision-violation`, `incorrect-implementation`, `bug`, or `needs-validation` finding. Name which ones are blocking.
+   - **Waiting on answers** — nothing above, but a question is open: a `decision-concern` from this review, or an earlier one on the PR that the user hasn't answered. A PR with an open question is never ready to merge. List each question.
    If a finding is technically a bug/security tag but trivial enough that it doesn't actually warrant blocking (or the reverse — a pile-up of code-quality issues serious enough to block), say so explicitly with the reasoning rather than applying the default mechanically.
 
 8. **Post the findings, summary, and verdict to the PR** as a single review (not one comment per finding, so it lands as one event):
+   - **Mark every post.** The skill posts under the author's GitHub account, so the review body and every inline comment starts with this line, followed by a blank line:
+     ```
+     🤖 **Automated comment from the `review-pr` skill (Claude Code), not written by the author.**
+     ```
    - For each finding whose `file:line` falls inside a changed diff hunk, add it as an inline comment: `path`, `line`, `side` (`"RIGHT"` for a line in the new version, `"LEFT"` for a regression pointing at removed code), body prefixed with its tag and persona, e.g. `**[security · Security]** ...`.
    - Findings that can't be anchored to a diff line (cross-cutting concerns, or a line outside any hunk) go in the review's overall body instead — never dropped. Give each the same `**[tag · Persona]**` header, one per line, so every finding names its persona wherever it lands. When several personas raised one defect, list them all in the header, e.g. `**[bug · QA, Architecture]**`.
    - Submit with `event: "COMMENT"` always — GitHub doesn't allow approving or requesting changes on your own PR, and a self-review shouldn't gate merge on its own anyway:
@@ -68,10 +73,10 @@ GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr diff`/`gh repo
      ```json
      {
        "commit_id": "<headSha>",
-       "body": "<summary + verdict (Ready to merge / Needs further work) + any unanchored findings>",
+       "body": "<marker line>\n\n<summary + verdict (Ready to merge / Needs further work / Waiting on answers) + any unanchored findings>",
        "event": "COMMENT",
        "comments": [
-         { "path": "<file>", "line": <n>, "side": "RIGHT", "body": "**[tag · Persona]** <finding>" }
+         { "path": "<file>", "line": <n>, "side": "RIGHT", "body": "<marker line>\n\n**[tag · Persona]** <finding>" }
        ]
      }
      ```
