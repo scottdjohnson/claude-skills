@@ -7,7 +7,7 @@ List issues currently assigned to the user that aren't done, from `https://$JIRA
 
 ## Setup (first run only)
 
-Check that `JIRA_SITE_URL` is set (e.g. `yourcompany.atlassian.net`, no scheme): `[ -n "$JIRA_SITE_URL" ]`. If it's missing, ask the user for it, append `export JIRA_SITE_URL=...` to their shell rc file (`~/.zshrc` for zsh, `~/.bashrc` or `~/.bash_profile` for bash — append, don't overwrite or duplicate), `export` it in the current session, and tell them what was saved and where. The other Jira skills (`jira-to-pr`, `jira-pr-finish`) rely on this same setup.
+Check that `JIRA_SITE_URL` is set (e.g. `yourcompany.atlassian.net`, no scheme): `[ -n "$JIRA_SITE_URL" ]`. If it's missing, ask the user for it, append `export JIRA_SITE_URL=...` to their shell rc file (`~/.zshrc` for zsh, `~/.bashrc` or `~/.bash_profile` for bash — append, don't overwrite or duplicate), `export` it in the current session, and tell them what was saved and where. The other Jira skills (`jira-pr-start`, `jira-pr-finish`) rely on this same setup.
 
 ## Atlassian MCP (preferred)
 

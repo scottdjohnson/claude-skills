@@ -1,9 +1,9 @@
 ---
 name: jira-pr-finish
-description: Finish a PR — merge an open one (squash), wrap up one already merged by hand, or close one without merging — then delete its branch and worktree and update its linked Jira issue. The closing counterpart to jira-to-pr. Use when asked to "finish this PR", "close out KAN-5", "this PR is done, merge it", "I merged it, clean up", "close this PR", "abandon KAN-5", or similar.
+description: Finish a PR — merge an open one (squash), wrap up one already merged by hand, or close one without merging — then delete its branch and worktree and update its linked Jira issue. The closing counterpart to jira-pr-start. Use when asked to "finish this PR", "close out KAN-5", "this PR is done, merge it", "I merged it, clean up", "close this PR", "abandon KAN-5", or similar.
 ---
 
-Closing counterpart to `jira-to-pr`. A PR ends one of three ways, and each cleans up its branch, worktree and Jira issue:
+Closing counterpart to `jira-pr-start`. A PR ends one of three ways, and each cleans up its branch, worktree and Jira issue:
 - **Merge**: the PR is open, so merge it (squash), and the Jira issue goes to Done.
 - **Already merged**: someone merged it by hand, so skip the merge, and the Jira issue goes to Done.
 - **Close**: the user asked to close, abandon or drop it, so close the PR unmerged, and the Jira issue goes back to the backlog.
@@ -23,7 +23,7 @@ If `$JIRA_SITE_URL` is unset, do the Setup in `jira-list` before step 6.
    gh api repos/{owner}/{repo}/pulls/<number> --jq '{number, title, url: .html_url, branch: .head.ref, sha: .head.sha, state, merged, mergeable, mergeable_state}'
    ```
 
-2. **Identify the linked Jira ID**, needed for step 6. Parse it from the PR title's `<JIRA-ID>:` prefix, or from the branch name (`<JIRA-ID>-...` — strip a leading `worktree-` if the branch was created by `jira-to-pr`'s `EnterWorktree` step). If neither yields a clear ID, ask for it rather than skipping the Jira transition silently.
+2. **Identify the linked Jira ID**, needed for step 6. Parse it from the PR title's `<JIRA-ID>:` prefix, or from the branch name (`<JIRA-ID>-...` — strip a leading `worktree-` if the branch was created by `jira-pr-start`'s `EnterWorktree` step). If neither yields a clear ID, ask for it rather than skipping the Jira transition silently.
 
 3. **Pick the outcome.** `merged` is `true`: **Already merged**. The user asked to close, abandon or drop it: **Close**. Otherwise: **Merge**. If `state` is `closed` and `merged` is `false`, the PR is already closed: treat it as **Close** and skip the `state=closed` call in step 4.
 

@@ -1,5 +1,5 @@
 ---
-name: pr-review-comments
+name: pr-review-respond
 description: Read the review comments on an open PR, fix what's clearly actionable, reply on the thread when something won't be fixed or needs clarification, confirm/resolve threads already addressed by a prior pass, and declare the PR ready to merge once nothing is left outstanding. Use when asked to "address the PR comments", "handle the review feedback", "fix what the reviewer flagged", "apply PR feedback", "check if this PR is ready to merge", or similar.
 ---
 
@@ -11,7 +11,7 @@ GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr comment`/`gh r
    ```
    If none is associated with the current branch and none was given, stop and ask.
 
-2. **Make sure the working directory is on the PR's branch.** Compare `git branch --show-current` to the PR's `branch` (`.head.ref`). If they don't match, stop and ask how to proceed (e.g. switch to the worktree `jira-to-pr` created for that branch) rather than editing the wrong checkout.
+2. **Make sure the working directory is on the PR's branch.** Compare `git branch --show-current` to the PR's `branch` (`.head.ref`). If they don't match, stop and ask how to proceed (e.g. switch to the worktree `jira-pr-start` created for that branch) rather than editing the wrong checkout.
 
 3. **Fetch all the feedback.** The plain REST comment endpoints don't expose thread-resolution status, so inline review threads need either GraphQL or, in the cloud workspace (where GraphQL is blocked), the `ccr` route — otherwise there's no way to tell an already-resolved thread from an open one.
 
@@ -49,7 +49,7 @@ GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr comment`/`gh r
 
 **Mark every post.** The skill posts under the author's GitHub account, so every reply and PR comment in steps 4, 7 and 9 starts with this line, followed by a blank line:
 ```
-🤖 **Automated comment from the `pr-review-comments` skill (Claude Code), not written by the author.**
+🤖 **Automated comment from the `pr-review-respond` skill (Claude Code), not written by the author.**
 ```
 
 4. **Reconcile threads a prior pass already fixed but never confirmed.** Before triaging anything new: for each still-open (`isResolved: false`) inline thread, check whether the *current* code on this branch already addresses what it's asking for (e.g. a previous run of this skill made the fix and pushed it, but the thread was left open). If so:

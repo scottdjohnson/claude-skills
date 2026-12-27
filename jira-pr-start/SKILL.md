@@ -1,13 +1,13 @@
 ---
-name: jira-to-pr
-description: Given a Jira issue ID, read the ticket, implement it in the current repo, and open a PR — branch, commit, push, PR, validation, two rounds of independent subagent review and fixes, all in one. Use when asked to "work on KAN-5", "implement this Jira", "do JIRA-123 and open a PR", or similar, while already in a directory that contains the relevant code.
+name: jira-pr-start
+description: Given a Jira issue ID, read the ticket, implement it in the current repo, and open a PR — branch, commit, push, PR, validation, two rounds of independent subagent review and fixes, all in one. Given a status instead (e.g. "To Do"), do this for every issue in that status, stacking PRs for blocked issues, then report the PRs in review and merge order. Use when asked to "work on KAN-5", "implement this Jira", "do JIRA-123 and open a PR", "work all the To Do tickets", "clear the board", or similar, while already in a directory that contains the relevant code.
 ---
 
 End-to-end: Jira ticket → implemented code → opened PR. Works in the current directory, which contains the code that needs to change for this ticket; if it isn't a git repo yet, one is created automatically (step 3).
 
 **Jira access:** if `$JIRA_SITE_URL` is unset, do the Setup in `jira-list` first. Prefer the Atlassian MCP connector; fall back to `curl` only when its tools aren't available (see `jira-list`). Get the `cloudId` once per session with `getAccessibleAtlassianResources` and reuse it. The Jira site comes from `$JIRA_SITE_URL` (see Setup in `jira-list`); use the resource whose `url` is `https://$JIRA_SITE_URL`. The curl fallback needs `$JIRA_EMAIL` / `$JIRA_API_TOKEN` and doesn't work in the cloud workspace.
 
-1. **Get the Jira ID.** If not given, ask for it (e.g. `KAN-5`).
+1. **Get the argument.** An issue key such as `KAN-5` runs the flow below for that one issue. Anything else is a status name such as `To Do`: read `batch.md` next to this file and follow it, which runs this flow for each issue in that status. If no argument is given, ask for an issue key or a status.
 
 2. **Fetch the ticket.** If this errors (bad ID, auth failure), stop and report it — don't guess at what the ticket wants.
 
@@ -31,7 +31,7 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
    ```
    e.g. `KAN-5-add-dark-mode-toggle`, passed as `EnterWorktree`'s `name`. Keep the Jira ID uppercase as-is. Every step from here on runs inside this worktree.
 
-   **Stacked PR:** if the caller gives a base branch other than the default branch, `EnterWorktree` can't branch from it. Run `git fetch origin <base>` and `git worktree add --no-track -b <name> .claude/worktrees/<name> origin/<base>`, then call `EnterWorktree` with that `path`. Use `<base>` wherever later steps, including `git-pr` and `merge-risk`, say default branch.
+   **Stacked PR:** if the caller gives a base branch other than the default branch, `EnterWorktree` can't branch from it. Run `git fetch origin <base>` and `git worktree add --no-track -b <name> .claude/worktrees/<name> origin/<base>`, then call `EnterWorktree` with that `path`. Use `<base>` wherever later steps, including `git-pr` and `pr-merge-risk`, say default branch.
 
 5. **Move the Jira issue to "In Progress"** now that work is starting. If no matching transition exists (workflow doesn't have one, or it's already past this status) or the call fails, report it clearly but don't let it block implementation.
 
@@ -62,7 +62,7 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
    KAN-5: Add dark mode toggle to settings page
    ```
 
-8. **Push and open the PR by following `git-pr`'s steps** (auth check, push, UI-screenshot detection/capture/upload, PR creation via the REST API) rather than repeating them here — this skill only adds the Jira-specific body content, layered into `git-pr`'s body shape. Before drafting the body, run the `merge-risk` skill as called from `jira-to-pr` and put the `## Merge risk` section it returns into the body:
+8. **Push and open the PR by following `git-pr`'s steps** (auth check, push, UI-screenshot detection/capture/upload, PR creation via the REST API) rather than repeating them here — this skill only adds the Jira-specific body content, layered into `git-pr`'s body shape. Before drafting the body, run the `pr-merge-risk` skill as called from `jira-pr-start` and put the `## Merge risk` section it returns into the body:
    ```
    ## Summary
    <1-3 bullets summarizing what the Jira ticket asks for>
@@ -75,7 +75,7 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
    <1-2 sentences on *how* it was implemented — ONLY if that's not already obvious from the summary above; skip this entirely if it'd just restate the ticket>
 
    ## Merge risk
-   <the section body from merge-risk: the average score line and the per-criterion table>
+   <the section body from pr-merge-risk: the average score line and the per-criterion table>
 
    ## Decisions
    Settled with the ticket author and the user. Reviews check that the code keeps them.
@@ -132,19 +132,19 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
 
     Every row must pass before review starts. On a failure, fix it, commit, push, and run the whole step again, replacing the section. If a failure needs a decision only the user can make, stop and ask rather than reviewing a broken PR.
 
-11. **Review and respond, twice.** Run two rounds on the PR just opened, each being `review-pr` followed by `pr-review-comments`. Run round 2 even when round 1 found nothing, so it reviews any fixes round 1 pushed. `review-pr` posts its findings and verdict to the PR; `pr-review-comments` fixes, replies to and resolves them.
+11. **Review and respond, twice.** Run two rounds on the PR just opened, each being `pr-review` followed by `pr-review-respond`. Run round 2 even when round 1 found nothing, so it reviews any fixes round 1 pushed. `pr-review` posts its findings and verdict to the PR; `pr-review-respond` fixes, replies to and resolves them.
 
-    **Run each `review-pr` in a fresh subagent** (the `Agent` tool, `general-purpose`), so the reviewer reads the PR cold, without the author's context: the ticket discussion, the implementation reasoning, earlier review rounds and this conversation. Its prompt is self-contained and holds only:
+    **Run each `pr-review` in a fresh subagent** (the `Agent` tool, `general-purpose`), so the reviewer reads the PR cold, without the author's context: the ticket discussion, the implementation reasoning, earlier review rounds and this conversation. Its prompt is self-contained and holds only:
     - the repo and PR number, and the worktree path so it can read full files,
-    - the instruction to run the `review-pr` skill on that PR and post its review, with every persona,
+    - the instruction to run the `pr-review` skill on that PR and post its review, with every persona,
     - a reminder that the PR's `## Decisions` section is binding: it checks the code against it, and raises a question instead of contradicting it,
     - a request to report back the finding counts, the verdict and the review's URL.
 
-    The reviewer judges the PR from its description, diff and linked ticket alone. `pr-review-comments` stays in this thread, because fixing and replying needs the author's context. Use a new subagent for round 2, never a continued one, so it does not inherit round 1's view.
+    The reviewer judges the PR from its description, diff and linked ticket alone. `pr-review-respond` stays in this thread, because fixing and replying needs the author's context. Use a new subagent for round 2, never a continued one, so it does not inherit round 1's view.
 
 12. **Report back**: the PR URL, the Jira issue URL, which of the two status transitions actually succeeded, whether the PR-link comment posted, the `## Validation` rows and their results, and for each review round its finding counts and verdict, plus a **Recommendation** for the next step, picked from round 2's results (first match wins):
-    - **Answer open questions**: a `pr-review-comments` thread is waiting on clarification, or a finding needs a decision only the user can make. List each question.
+    - **Answer open questions**: a `pr-review-respond` thread is waiting on clarification, or a finding needs a decision only the user can make. List each question.
     - **Run more reviews**: round 2 found or fixed a `security`, `incorrect-implementation` or `bug` finding, so the fixes have not been reviewed. Name the finding.
-    - **Merge**: round 2 left nothing outstanding and `pr-review-comments` declared the PR ready. Add the merge-risk score, and `/jira-pr-finish <ID>` as the next command.
+    - **Merge**: round 2 left nothing outstanding and `pr-review-respond` declared the PR ready. Add the pr-merge-risk score, and `/jira-pr-finish <ID>` as the next command.
 
     Give the reason in one sentence. The worktree is left on disk (not cleaned up automatically) — only exit/remove it if asked.

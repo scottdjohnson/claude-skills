@@ -1,5 +1,5 @@
 ---
-name: review-pr
+name: pr-review
 description: Self-review a PR you authored through reviewer personas (Architecture, Clean Code, Security, QA, Performance and Reliability), checking that the PR's recorded decisions are kept — reports severity-tagged findings in chat and posts them to the PR (inline on the diff where possible). Runs every persona by default, or one if named. Use when asked to "review this PR", "review PR #12", "review KAN-5's PR", "security review of this PR", "self-review before merging", or similar.
 ---
 
@@ -32,7 +32,7 @@ GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr diff`/`gh repo
 
 3. **Gather full context:**
    - The PR title + body — the stated intent, i.e. what the diff is supposed to do. Its `## Decisions` section lists the decisions and expectations settled with the ticket author and the user. They are binding: see step 5.
-   - The linked Jira ticket, if the PR title/branch carries a `<JIRA-ID>` prefix (same auth pattern as `jira-to-pr`) — fetch it so "does this match the description" checks against the real ticket, not just the PR's own summary of itself.
+   - The linked Jira ticket, if the PR title/branch carries a `<JIRA-ID>` prefix (same auth pattern as `jira-pr-start`) — fetch it so "does this match the description" checks against the real ticket, not just the PR's own summary of itself.
    - The full diff, with real line numbers: `gh api repos/{owner}/{repo}/pulls/<number> -H "Accept: application/vnd.github.v3.diff"`. Also `git log <base>...<head> --oneline` for the commit sequence.
    - The base branch's version of any changed file when judging a possible regression requires seeing what existed before: `git show <base-branch>:<path>`.
 
@@ -61,7 +61,7 @@ GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr diff`/`gh repo
 8. **Post the findings, summary, and verdict to the PR** as a single review (not one comment per finding, so it lands as one event):
    - **Mark every post.** The skill posts under the author's GitHub account, so the review body and every inline comment starts with this line, followed by a blank line:
      ```
-     🤖 **Automated comment from the `review-pr` skill (Claude Code), not written by the author.**
+     🤖 **Automated comment from the `pr-review` skill (Claude Code), not written by the author.**
      ```
    - For each finding whose `file:line` falls inside a changed diff hunk, add it as an inline comment: `path`, `line`, `side` (`"RIGHT"` for a line in the new version, `"LEFT"` for a regression pointing at removed code), body prefixed with its tag and persona, e.g. `**[security · Security]** ...`.
    - Findings that can't be anchored to a diff line (cross-cutting concerns, or a line outside any hunk) go in the review's overall body instead — never dropped. Give each the same `**[tag · Persona]**` header, one per line, so every finding names its persona wherever it lands. When several personas raised one defect, list them all in the header, e.g. `**[bug · QA, Architecture]**`.
