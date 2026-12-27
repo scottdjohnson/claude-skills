@@ -132,19 +132,8 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
 
     Every row must pass before review starts. On a failure, fix it, commit, push, and run the whole step again, replacing the section. If a failure needs a decision only the user can make, stop and ask rather than reviewing a broken PR.
 
-11. **Review and respond, twice.** Run two rounds on the PR just opened, each being `pr-review` followed by `pr-review-respond`. Run round 2 even when round 1 found nothing, so it reviews any fixes round 1 pushed. `pr-review` posts its findings and verdict to the PR; `pr-review-respond` fixes, replies to and resolves them.
+11. **Review and respond, twice.** Run `pr-review-loop` on the PR just opened with 2 rounds.
 
-    **Run each `pr-review` in a fresh subagent** (the `Agent` tool, `general-purpose`), so the reviewer reads the PR cold, without the author's context: the ticket discussion, the implementation reasoning, earlier review rounds and this conversation. Its prompt is self-contained and holds only:
-    - the repo and PR number, and the worktree path so it can read full files,
-    - the instruction to run the `pr-review` skill on that PR and post its review, with every persona,
-    - a reminder that the PR's `## Decisions` section is binding: it checks the code against it, and raises a question instead of contradicting it,
-    - a request to report back the finding counts, the verdict and the review's URL.
+12. **Report back**: the PR URL, the Jira issue URL, which of the two status transitions actually succeeded, whether the PR-link comment posted, the `## Validation` rows and their results, and the loop's per-round finding counts and verdicts and its **Recommendation** for the next step. For a **Merge** recommendation, add `/jira-pr-finish <ID>` as the next command.
 
-    The reviewer judges the PR from its description, diff and linked ticket alone. `pr-review-respond` stays in this thread, because fixing and replying needs the author's context. Use a new subagent for round 2, never a continued one, so it does not inherit round 1's view.
-
-12. **Report back**: the PR URL, the Jira issue URL, which of the two status transitions actually succeeded, whether the PR-link comment posted, the `## Validation` rows and their results, and for each review round its finding counts and verdict, plus a **Recommendation** for the next step, picked from round 2's results (first match wins):
-    - **Answer open questions**: a `pr-review-respond` thread is waiting on clarification, or a finding needs a decision only the user can make. List each question.
-    - **Run more reviews**: round 2 found or fixed a `security`, `incorrect-implementation` or `bug` finding, so the fixes have not been reviewed. Name the finding.
-    - **Merge**: round 2 left nothing outstanding and `pr-review-respond` declared the PR ready. Add the pr-merge-risk score, and `/jira-pr-finish <ID>` as the next command.
-
-    Give the reason in one sentence. The worktree is left on disk (not cleaned up automatically) — only exit/remove it if asked.
+    The worktree is left on disk (not cleaned up automatically) — only exit/remove it if asked.

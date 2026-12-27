@@ -27,6 +27,7 @@ Personal [Claude Code](https://claude.com/claude-code) skills. Each folder holds
 | Skill | What it does |
 | --- | --- |
 | `pr-review` | Self-review a PR through reviewer personas (criteria in `pr-review/personas/`), check that the PR's `## Decisions` are kept, and post severity-tagged findings. |
+| `pr-review-loop` | Run `pr-review` then `pr-review-respond` for a set number of rounds (default 2), then recommend answering questions, reviewing again, or merging. |
 | `pr-review-respond` | Fix or reply to review comments and declare the PR ready to merge. |
 | `pr-merge-risk` | Score a PR's merge risk (Low / Medium / High). |
 
