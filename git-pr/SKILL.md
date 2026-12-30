@@ -14,12 +14,19 @@ Open a pull request from a branch using the authenticated `gh` CLI (auth via `GH
    - Use the Chrome browser tools to navigate to the changed view and take a screenshot capturing the change.
    - Upload it so it can be embedded in the PR body:
      ```
-     curl -s -X POST "https://uploads.github.com/user-attachments/assets" \
+     REPO_ID=$(gh api repos/{owner}/{repo} --jq .id)
+     curl -s -w '\nHTTP %{http_code}\n' -X POST \
+       "https://uploads.github.com/user-attachments/assets?name=<screenshot>.png&content_type=image/png&repository_id=$REPO_ID" \
        -H "Authorization: Bearer $GH_TOKEN" \
        -H "Content-Type: application/octet-stream" \
        --data-binary @<screenshot>.png
      ```
-     This is an undocumented endpoint, so treat the response defensively: parse it for a usable image URL, and if the call fails, the response doesn't contain one, or auth is rejected, don't block the PR on it — skip the screenshot, note in the final report that it couldn't be attached, and continue.
+     Success is `201` with a `url` field. All three query parameters are required (without them: `Invalid name for request`), and `name` and `content_type` must match the file (`.jpg` is `image/jpeg`).
+
+     A UI change must not ship without a screenshot. If the upload fails:
+     - Read the error, fix the request, and retry. Retry a network or `5xx` error up to twice.
+     - If it still fails, commit the image to the branch (e.g. under `docs/`), push, and link it as `https://github.com/<owner>/<repo>/blob/<commit-sha>/<path>?raw=true`.
+     - Only if both fail, open the PR without it, and tell the user right away with the exact error.
    - Stop whatever the `run` skill started once the screenshot is captured (or upload has failed and been abandoned) — don't leave a dev server running behind this skill.
 6. Draft the PR:
    - Title: under 70 characters, summarizing the change (not the branch name verbatim).
@@ -28,12 +35,18 @@ Open a pull request from a branch using the authenticated `gh` CLI (auth via `GH
      ## Summary
      <1-3 bullet points, from ALL commits in the branch, not just the last one>
 
+     ## Merge evaluation
+     **Needs review**
+
+     Not reviewed yet.
+
      ## Screenshot
      ![UI change](<uploaded image URL>)
 
      ## Test plan
-     <bulleted checklist of how this was/should be verified>
+     <steps the reviewer can follow to try the change themselves>
      ```
+     `## Merge evaluation` is kept current by `pr-review` and `pr-review-respond`; don't edit it by hand. The test plan is for the reviewer, not a record of what you ran: numbered steps with copy-pasteable commands, such as checking out the branch, starting the app, running the program with the exact input to give, and what they should see. Name any setup they need (env vars, seed data). Give exact commands and expected output, not "verify it works".
 7. Create it (`{owner}/{repo}` are filled in by `gh api` from the current repo's remote; use the repo's default branch as `base`):
    ```
    gh api repos/{owner}/{repo}/pulls -f title="<title>" -f head="<branch-name>" -f base="<default-branch>" -f body="$(cat <<'EOF'

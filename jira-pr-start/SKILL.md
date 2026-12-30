@@ -67,12 +67,14 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
    ## Summary
    <1-3 bullets summarizing what the Jira ticket asks for>
 
-   ## Screenshot
-   ![UI change](<uploaded image URL>)
-
    Implements [<JIRA-ID>](https://$JIRA_SITE_URL/browse/<JIRA-ID>).
 
    <1-2 sentences on *how* it was implemented — ONLY if that's not already obvious from the summary above; skip this entirely if it'd just restate the ticket>
+
+   ## Merge evaluation
+   **Needs review**
+
+   Not reviewed yet.
 
    ## Merge risk
    <the section body from pr-merge-risk: the average score line and the per-criterion table>
@@ -81,12 +83,19 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
    Settled with the ticket author and the user. Reviews check that the code keeps them.
    - **<decision>**: <the expectation, in one line> _(ticket | user)_
 
+   ## Screenshot
+   ![UI change](<uploaded image URL>)
+
    ## Test plan
-   <the ticket's acceptance command(s), run for real, with their actual output in a code block; unit-test results don't belong here>
+   <steps the reviewer can follow to try the change themselves: numbered, with copy-pasteable commands>
    ```
+   Step 10 adds `## Validation` after `## Decisions`, so the order is Summary, Merge evaluation, Merge risk, Decisions, Validation, Screenshot, Test plan. `pr-review` and `pr-review-respond` keep `## Merge evaluation` current; don't edit it by hand after this.
+
    If there are no decisions beyond what the ticket states, write `None beyond the ticket.` under `## Decisions`; never omit the section.
 
    (Omit the `## Screenshot` section if `git-pr`'s step didn't produce an image — either the change wasn't UI-affecting, or capture/upload failed.)
+
+   **The test plan is for the reviewer**, so they can try the change themselves; the evidence of what you ran goes in `## Validation`. Write numbered steps, each with the exact command or input and what they should see: check out the branch (`git fetch origin <branch> && git checkout <branch>`), install or set up anything needed (env vars, seed data), start the app the way the `run` skill found, run the ticket's acceptance command(s) or give the program its input, and the expected output. Cover each acceptance command from the ticket. No "verify it works".
 
    **As soon as the PR exists, write its URL in a message to the user**, with its number and title, before moving on. Validation and review take a while, so the user needs to know which PR is being tracked without waiting for the final report.
 
@@ -121,7 +130,7 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
     - **Run the app** with the `run` skill and drive it like a user: give it inputs and check its outputs against what the ticket says should happen. Cover each acceptance command from the ticket and each bullet of the ticket's description. A library or a change with no runnable app is driven through its demo or a short script instead; say so in the evidence.
     - **Run the checks**: the project's test suite and linter, whichever exist (see the repo's workflow doc or `pyproject.toml`/`package.json`).
 
-    Record the evidence in the PR description under a `## Validation` section placed after `## Test plan`. Read the current body with `gh api repos/{owner}/{repo}/pulls/<number> --jq .body`, add or replace that section, and write it back with `gh api -X PATCH repos/{owner}/{repo}/pulls/<number> -F body=@<tmpfile>.md`. It lists, per check, the input given, the output observed, and pass or fail, with real output in code blocks:
+    Record the evidence in the PR description under a `## Validation` section placed after `## Decisions`, ahead of `## Screenshot`. Read the current body with `gh api repos/{owner}/{repo}/pulls/<number> --jq .body`, add or replace that section, and write it back with `gh api -X PATCH repos/{owner}/{repo}/pulls/<number> -F body=@<tmpfile>.md`. It lists, per check, the input given, the output observed, and pass or fail, with real output in code blocks:
 
     ```
     ## Validation

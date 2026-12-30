@@ -23,11 +23,13 @@ Runs `pr-review` then `pr-review-respond`, round after round, so findings get fi
 
    Run every round even when an earlier one found nothing, so the last round reviews any fixes the earlier ones pushed.
 
-3. **Keep going on failure.** If a round's subagent or response fails, record why and continue with the next round. Collect questions for the report where the work can continue without the answer.
+3. **Final review.** If all review items are addressed and the latest `pr-review` verdict is not **Ready to merge**, or commits to code, tests or written docs were pushed after it, run one more review as in step 2a. It gives the verdict. Respond to its findings only if it says **Needs review** for something fixable, and report that those fixes are not reviewed.
 
-4. **Report back**: the PR URL, and for each round its finding counts by severity, verdict, review URL, and what `pr-review-respond` fixed, declined and left waiting. Then a **Recommendation** from the last round's results (first match wins):
+4. **Keep going on failure.** If a round's subagent or response fails, record why and continue with the next round. Collect questions for the report where the work can continue without the answer.
+
+5. **Report back**: the latest `pr-review` verdict in bold on its own line (**Ready to merge** or **Needs review**), the PR URL, and for each round its finding counts by severity, verdict, review URL, and what `pr-review-respond` fixed, declined and left waiting. Then a **Recommendation** from the last round's results (first match wins):
    - **Answer open questions**: a `pr-review-respond` thread is waiting on clarification, or a finding or `decision-concern` needs a decision only the user can make. List each question.
-   - **Run more reviews**: the last round found or fixed a `security`, `decision-violation`, `incorrect-implementation`, `bug` or `needs-validation` finding, so the fixes have not been reviewed. Name the finding.
-   - **Merge**: the last round left nothing outstanding and `pr-review-respond` declared the PR ready. Add the `pr-merge-risk` score.
+   - **Run more reviews**: the verdict is **Needs review**: the last round's fixes have not been reviewed, or a blocking finding is left. Name it.
+   - **Merge**: the verdict is **Ready to merge**. Add the `pr-merge-risk` score.
 
    Give the reason in one sentence.

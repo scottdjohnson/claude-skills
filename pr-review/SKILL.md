@@ -52,10 +52,12 @@ GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr diff`/`gh repo
 
 6. **Report in chat first**: findings ordered most-to-least severe, each with `file:line`, its severity tag, its persona, a one-sentence summary of the defect, and — for `security`/`decision-violation`/`incorrect-implementation`/`bug` — the concrete failure scenario (what input/state triggers it). If there's nothing to flag, say so plainly rather than manufacturing nits.
 
-7. **Write a summary and a merge verdict.** The summary is a few sentences on what the PR does and the overall state of the review (not a restatement of the findings list). The verdict is one of:
+7. **Write a summary and a merge verdict.** The summary is a few sentences on what the PR does and the overall state of the review (not a restatement of the findings list). There are only two verdicts, and only this skill gives them; the author and `pr-review-respond` never declare a PR ready:
    - **Ready to merge** — no `security`, `decision-violation`, `incorrect-implementation`, `bug`, or `needs-validation` findings outstanding, and no open question. `code-quality`/`nit` findings don't block this by default — call them out as optional follow-ups.
-   - **Needs further work** — at least one `security`, `decision-violation`, `incorrect-implementation`, `bug`, or `needs-validation` finding. Name which ones are blocking.
-   - **Waiting on answers** — nothing above, but a question is open: a `decision-concern` from this review, or an earlier one on the PR that the user hasn't answered. A PR with an open question is never ready to merge. List each question.
+   - **Needs review** — anything else: a blocking finding, or an open question (a `decision-concern` from this review, or an earlier one the user hasn't answered). Name what blocks, and list each question.
+
+   Write the verdict in bold, alone on its own line, with exactly that wording: `**Ready to merge**` or `**Needs review**`. No label, punctuation or reason on that line; reasons go in the lines after it.
+
    If a finding is technically a bug/security tag but trivial enough that it doesn't actually warrant blocking (or the reverse — a pile-up of code-quality issues serious enough to block), say so explicitly with the reasoning rather than applying the default mechanically.
 
 8. **Post the findings, summary, and verdict to the PR** as a single review (not one comment per finding, so it lands as one event):
@@ -73,7 +75,7 @@ GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr diff`/`gh repo
      ```json
      {
        "commit_id": "<headSha>",
-       "body": "<marker line>\n\n<summary + verdict (Ready to merge / Needs further work / Waiting on answers) + any unanchored findings>",
+       "body": "<marker line>\n\n**<Ready to merge | Needs review>**\n\n<summary + what blocks + any unanchored findings>",
        "event": "COMMENT",
        "comments": [
          { "path": "<file>", "line": <n>, "side": "RIGHT", "body": "<marker line>\n\n**[tag · Persona]** <finding>" }
@@ -82,4 +84,12 @@ GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr diff`/`gh repo
      ```
    - If GitHub rejects a specific inline comment (422 — line not actually part of the diff), don't fail the whole review over it: move that finding into the body text instead, note why, and resubmit.
 
-9. **Report back**: the PR URL, a one-line count summary by severity (e.g. "4 findings posted: 1 security, 1 bug, 2 nit"), the personas run, and the verdict.
+9. **Update `## Merge evaluation` in the PR description** so it matches this verdict. Read the body with `gh api repos/{owner}/{repo}/pulls/<number> --jq .body`, replace the section (or add it after `## Summary` if missing), and write it back with `gh api -X PATCH repos/{owner}/{repo}/pulls/<number> -F body=@<tmpfile>.md`. Change nothing else in the body. The section is the verdict in bold on its own line, then the reason: what blocks and each open question, or `Nothing blocking.` when ready:
+   ```
+   ## Merge evaluation
+   **<Ready to merge | Needs review>**
+
+   <one line per blocker or open question, or "Nothing blocking.">
+   ```
+
+10. **Report back**: the PR URL, a one-line count summary by severity (e.g. "4 findings posted: 1 security, 1 bug, 2 nit"), the personas run, and the verdict.

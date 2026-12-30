@@ -1,6 +1,6 @@
 ---
 name: pr-review-respond
-description: Read the review comments on an open PR, fix what's clearly actionable, reply on the thread when something won't be fixed or needs clarification, confirm/resolve threads already addressed by a prior pass, and declare the PR ready to merge once nothing is left outstanding. Use when asked to "address the PR comments", "handle the review feedback", "fix what the reviewer flagged", "apply PR feedback", "check if this PR is ready to merge", or similar.
+description: Read the review comments on an open PR, fix what's clearly actionable, reply on the thread when something won't be fixed or needs clarification, confirm/resolve threads already addressed by a prior pass, post whether all review items are addressed, and then get a final review for the verdict. Use when asked to "address the PR comments", "handle the review feedback", "fix what the reviewer flagged", "apply PR feedback", "check if this PR is ready to merge", or similar.
 ---
 
 GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr comment`/`gh repo view`, because those use GraphQL, which is blocked in the cloud workspace. `gh api` fills in `{owner}/{repo}` from the current repo's remote.
@@ -99,17 +99,21 @@ Fixed in <sha> — <one line on what changed>."
    ```
    (branch already tracks its remote from when the PR was opened, so no `-u` needed). If nothing was fixed (everything was declined, needed clarification, or was skipped), don't push — say so instead.
 
-9. **Decide whether the PR is fully resolved from our perspective.** It is fully resolved only if, after steps 4–8:
-   - No comment is left in **Needs clarification** (nothing is waiting on an answer), and
-   - Every **Fix** was actually completed and pushed.
-   A **Decline** does not block this — a decision was made and explained; it's the reviewer's call whether to accept it, not a blocker to merging.
+9. **Post the status**, every run, as a PR comment. This skill acts for the author, so it never gives a verdict: don't write "Ready to merge" or "Needs review". Say one of these in bold, alone on its own line, directly after the marker line:
+   - **All review items addressed** — every item was fixed or declined with a reason, and every fix is pushed.
+   - **Review items outstanding** — list each one, such as a question waiting on the user.
 
-   - **If fully resolved**: post a summary PR comment saying so — briefly list what was fixed (with commit sha) and what was declined (with reasoning), and state it's ready to merge:
-     ```
-     gh api repos/{owner}/{repo}/issues/<number>/comments -f body="<marker line>
+   Then briefly list what was fixed (with commit sha) and what was declined (with reasoning):
+   ```
+   gh api repos/{owner}/{repo}/issues/<number>/comments -f body="<marker line>
+
+**<All review items addressed | Review items outstanding>**
 
 <summary>"
-     ```
-   - **If not fully resolved**: don't post that comment. The final report (step 10) must say exactly what's still outstanding instead.
+   ```
 
-10. **Report back to the caller**: which comments were fixed, which were already-fixed-and-now-confirmed/resolved, which were declined (with reason), which needed clarification, and which were skipped as non-actionable. Then state plainly whether **the PR is ready to merge now** or, if not, exactly what's blocking it (e.g. "waiting on clarification for X"). Include the PR URL.
+   **Update `## Merge evaluation` in the PR description** too, so it is as current as the comment: read the body with `gh api repos/{owner}/{repo}/pulls/<number> --jq .body`, change only the reason lines under the verdict to list what is still outstanding (or `Nothing blocking.` when all items are addressed), and write it back with `gh api -X PATCH repos/{owner}/{repo}/pulls/<number> -F body=@<tmpfile>.md`. Leave the verdict line as `pr-review` last wrote it; only `pr-review` changes it.
+
+   **Then get a final review.** When all items are addressed and the latest `pr-review` verdict is not **Ready to merge**, or commits to code, tests or written docs were pushed after it, run `pr-review` on the PR in a fresh `general-purpose` subagent, which posts the new verdict. Give it only the repo, PR number and worktree path. Run one final review; if it finds something, report that and stop. When `pr-review-loop` called this skill, the loop runs the reviews, so skip this.
+
+10. **Report back to the caller**: which comments were fixed, which were already-fixed-and-now-confirmed/resolved, which were declined (with reason), which needed clarification, and which were skipped as non-actionable. Then give the status from step 9 and the latest `pr-review` verdict, each in bold on its own line, followed by what is outstanding, if anything (e.g. "waiting on clarification for X"). Include the PR URL.
