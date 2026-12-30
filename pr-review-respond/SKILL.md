@@ -112,7 +112,7 @@ Fixed in <sha> — <one line on what changed>."
 <summary>"
    ```
 
-   **Update `## Merge evaluation` in the PR description** too, so it is as current as the comment: read the body with `gh api repos/{owner}/{repo}/pulls/<number> --jq .body`, change only the reason lines under the verdict to list what is still outstanding (or `Nothing blocking.` when all items are addressed), and write it back with `gh api -X PATCH repos/{owner}/{repo}/pulls/<number> -F body=@<tmpfile>.md`. Leave the verdict line as `pr-review` last wrote it; only `pr-review` changes it.
+   **Update `## Merge evaluation` in the PR description** too, so it is as current as the comment: read the body with `gh api repos/{owner}/{repo}/pulls/<number> --jq .body`, change only the reason lines under the heading to list what is still outstanding (or `Nothing blocking.` when all items are addressed), and write it back with `gh api -X PATCH repos/{owner}/{repo}/pulls/<number> -F body=@<tmpfile>.md`. Leave the heading, with its verdict, as `pr-review` last wrote it; only `pr-review` changes it.
 
    **Then get a final review.** When all items are addressed and the latest `pr-review` verdict is not **Ready to merge**, or commits to code, tests or written docs were pushed after it, run `pr-review` on the PR in a fresh `general-purpose` subagent, which posts the new verdict. Give it only the repo, PR number and worktree path. Run one final review; if it finds something, report that and stop. When `pr-review-loop` called this skill, the loop runs the reviews, so skip this.
 

@@ -71,9 +71,7 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
 
    <1-2 sentences on *how* it was implemented — ONLY if that's not already obvious from the summary above; skip this entirely if it'd just restate the ticket>
 
-   ## Merge evaluation
-   **Needs review**
-
+   ## Merge evaluation: Needs review
    Not reviewed yet.
 
    ## Merge risk
@@ -87,15 +85,15 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
    ![UI change](<uploaded image URL>)
 
    ## Test plan
-   <steps the reviewer can follow to try the change themselves: numbered, with copy-pasteable commands>
+   <what the reviewer runs to try the change themselves, as copy-and-paste `sh` blocks>
    ```
-   Step 10 adds `## Validation` after `## Decisions`, so the order is Summary, Merge evaluation, Merge risk, Decisions, Validation, Screenshot, Test plan. `pr-review` and `pr-review-respond` keep `## Merge evaluation` current; don't edit it by hand after this.
+   Step 10 adds `## Validation` after `## Decisions`, so the order is Summary, Merge evaluation, Merge risk, Decisions, Validation, Screenshot, Test plan. `pr-review` and `pr-review-respond` keep the `## Merge evaluation` heading current; don't edit it by hand after this.
 
    If there are no decisions beyond what the ticket states, write `None beyond the ticket.` under `## Decisions`; never omit the section.
 
    (Omit the `## Screenshot` section if `git-pr`'s step didn't produce an image — either the change wasn't UI-affecting, or capture/upload failed.)
 
-   **The test plan is for the reviewer**, so they can try the change themselves; the evidence of what you ran goes in `## Validation`. Write numbered steps, each with the exact command or input and what they should see: check out the branch (`git fetch origin <branch> && git checkout <branch>`), install or set up anything needed (env vars, seed data), start the app the way the `run` skill found, run the ticket's acceptance command(s) or give the program its input, and the expected output. Cover each acceptance command from the ticket. No "verify it works".
+   **The test plan is for the reviewer**, so they can try the change themselves; the evidence of what you ran goes in `## Validation`. Cover, with the exact command or input and what they should see: check out the branch (`git fetch origin <branch> && git checkout <branch>`), install or set up anything needed (env vars, seed data), start the app the way the `run` skill found, run the ticket's acceptance command(s) or give the program its input, and the expected output. Cover each acceptance command from the ticket. No "verify it works". Make it copy-and-paste: put the commands in fenced `sh` blocks, one block per terminal and a new block wherever the reviewer must stop and look at something. Inside a block write only commands, one per line, with no `$` prompt, no `#` comments (zsh rejects them when pasted) and no placeholders left to fill in. Say which terminal to use and what they should see in plain sentences before or after a block, never inside it.
 
    **As soon as the PR exists, write its URL in a message to the user**, with its number and title, before moving on. Validation and review take a while, so the user needs to know which PR is being tracked without waiting for the final report.
 

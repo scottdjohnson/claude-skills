@@ -84,11 +84,9 @@ GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr diff`/`gh repo
      ```
    - If GitHub rejects a specific inline comment (422 — line not actually part of the diff), don't fail the whole review over it: move that finding into the body text instead, note why, and resubmit.
 
-9. **Update `## Merge evaluation` in the PR description** so it matches this verdict. Read the body with `gh api repos/{owner}/{repo}/pulls/<number> --jq .body`, replace the section (or add it after `## Summary` if missing), and write it back with `gh api -X PATCH repos/{owner}/{repo}/pulls/<number> -F body=@<tmpfile>.md`. Change nothing else in the body. The section is the verdict in bold on its own line, then the reason: what blocks and each open question, or `Nothing blocking.` when ready:
+9. **Update `## Merge evaluation` in the PR description** so it matches this verdict. Read the body with `gh api repos/{owner}/{repo}/pulls/<number> --jq .body`, replace the section (or add it after `## Summary` if missing), and write it back with `gh api -X PATCH repos/{owner}/{repo}/pulls/<number> -F body=@<tmpfile>.md`. Change nothing else in the body. The verdict is part of the heading, on one line: `## Merge evaluation: Ready to merge` or `## Merge evaluation: Needs review`. Below it is the reason: what blocks and each open question, or `Nothing blocking.` when ready:
    ```
-   ## Merge evaluation
-   **<Ready to merge | Needs review>**
-
+   ## Merge evaluation: <Ready to merge | Needs review>
    <one line per blocker or open question, or "Nothing blocking.">
    ```
 

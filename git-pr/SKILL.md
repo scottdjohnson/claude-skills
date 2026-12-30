@@ -35,18 +35,16 @@ Open a pull request from a branch using the authenticated `gh` CLI (auth via `GH
      ## Summary
      <1-3 bullet points, from ALL commits in the branch, not just the last one>
 
-     ## Merge evaluation
-     **Needs review**
-
+     ## Merge evaluation: Needs review
      Not reviewed yet.
 
      ## Screenshot
      ![UI change](<uploaded image URL>)
 
      ## Test plan
-     <steps the reviewer can follow to try the change themselves>
+     <what the reviewer runs to try the change themselves, as copy-and-paste `sh` blocks>
      ```
-     `## Merge evaluation` is kept current by `pr-review` and `pr-review-respond`; don't edit it by hand. The test plan is for the reviewer, not a record of what you ran: numbered steps with copy-pasteable commands, such as checking out the branch, starting the app, running the program with the exact input to give, and what they should see. Name any setup they need (env vars, seed data). Give exact commands and expected output, not "verify it works".
+     `## Merge evaluation` is kept current by `pr-review` and `pr-review-respond`; don't edit it by hand. The test plan is for the reviewer, not a record of what you ran: check out the branch, start the app, run the program with the exact input to give, and what they should see. Name any setup they need (env vars, seed data). Give exact commands and expected output, not "verify it works". Make it copy-and-paste: put the commands in fenced `sh` blocks, one block per terminal and a new block wherever the reviewer must stop and look at something. Inside a block write only commands, one per line, with no `$` prompt, no `#` comments (zsh rejects them when pasted) and no placeholders left to fill in. Say which terminal to use and what they should see in plain sentences before or after a block, never inside it.
 7. Create it (`{owner}/{repo}` are filled in by `gh api` from the current repo's remote; use the repo's default branch as `base`):
    ```
    gh api repos/{owner}/{repo}/pulls -f title="<title>" -f head="<branch-name>" -f base="<default-branch>" -f body="$(cat <<'EOF'
