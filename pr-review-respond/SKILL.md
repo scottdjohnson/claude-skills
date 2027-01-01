@@ -76,7 +76,7 @@ Fixed in <sha> — <one line on what changed>."
 
    **Decisions are binding.** The PR body's `## Decisions` section lists what was settled with the ticket author and the user. A `decision-violation` finding is a **Fix**: bring the code back in line. A `decision-concern` finding, or any comment whose fix would contradict a decision, is **Needs clarification**: reply asking the user to confirm or change the decision, and leave the code as it is. When the user changes a decision, update that section of the PR body in the same commit round, so later reviews check the new decision.
 
-6. **Make the "Fix" changes**, scoped to what each comment actually asks for — don't use review feedback as license to refactor unrelated code nearby.
+6. **Make the "Fix" changes**, scoped to what each comment actually asks for — don't use review feedback as license to refactor unrelated code nearby. A change to the PR's test plan or screenshot follows `git-pr`'s test plan and screenshot rules (steps 5 and 6).
 
 7. **Reply on the thread for every "Decline" or "Needs clarification" comment** — the decision has to be visible where the reviewer will see it, not just in the final chat report:
    - Inline review comment (has a `databaseId` from step 3): reply in the same thread:

@@ -10,8 +10,8 @@ Open a pull request from a branch using the authenticated `gh` CLI (auth via `GH
 3. If there are uncommitted changes relevant to the PR, stop and suggest running `git-commit` first rather than opening a PR with a dirty tree.
 4. Push the branch if it isn't already pushed or is behind: `git push -u origin <branch-name>`.
 5. **If the change affects the UI, capture a screenshot for the PR description.** Check whether the diff (from step 2) touches any UI-relevant file: `.html`, `.css`/`.scss`/`.sass`/`.less`, `.jsx`/`.tsx`/`.vue`/`.svelte`, or anything under a directory like `components/`, `views/`, `pages/`, `templates/`, `public/`, `static/`, `styles/`, `ui/`. Use judgment on top of the heuristic — a `.css` change to a build comment isn't UI-affecting; a markup/style/component change is. If nothing UI-relevant changed, skip straight to step 6.
-   - Launch the app using the `run` skill (it already knows how to find and start this project's app).
-   - Use the Chrome browser tools to navigate to the changed view and take a screenshot capturing the change.
+   - Launch the app using the `run` skill (it already knows how to find and start this project's app). Launch the pushed head with the same input as the test plan (step 6), and confirm the page comes from the process you started, not an older copy still listening on the port.
+   - Use the Chrome browser tools to navigate to the changed view and take a screenshot capturing the change. Retake it whenever the test plan's input or the changed view changes later.
    - Upload it so it can be embedded in the PR body:
      ```
      REPO_ID=$(gh api repos/{owner}/{repo} --jq .id)
@@ -44,7 +44,13 @@ Open a pull request from a branch using the authenticated `gh` CLI (auth via `GH
      ## Test plan
      <what the reviewer runs to try the change themselves, as copy-and-paste `sh` blocks>
      ```
-     `## Merge evaluation` is kept current by `pr-review` and `pr-review-respond`; don't edit it by hand. The test plan is for the reviewer, not a record of what you ran: check out the branch detached (`git fetch origin <branch> && git checkout --detach FETCH_HEAD`, since the author's worktree may already have the branch), start the app, run the program with the exact input to give, and what they should see. Name any setup they need (env vars, seed data). Create environments with the interpreter version the project requires (`requires-python`, `.nvmrc`, `engines`), such as `python3.12 -m venv --clear .venv`, never a bare `python3`, which may be an older system Python. Give exact commands and expected output, not "verify it works". Make it copy-and-paste: put the commands in fenced `sh` blocks, one block per terminal and a new block wherever the reviewer must stop and look at something. Inside a block write only commands, one per line, with no `$` prompt, no `#` comments (zsh rejects them when pasted) and no placeholders left to fill in. Say which terminal to use and what they should see in plain sentences before or after a block, never inside it.
+     `## Merge evaluation` is kept current by `pr-review` and `pr-review-respond`; don't edit it by hand. The test plan is for the reviewer, not a record of what you ran, and it tries the change in the running app:
+     - Leave the test suite and linter out, unless the ticket names one as its acceptance command.
+     - Start by telling them to stop any copy of the app already running and close its tab, then name one visible sign that shows the new code is running.
+     - Use the project's documented example (README quickstart or sample program) as input. Write your own only when no documented one exercises the change, and then say what they will see it do, including how it ends or loops.
+     - Before posting the plan, and after any edit to it, run it exactly as written from a fresh clone.
+
+     Then the steps: check out the branch detached (`git fetch origin <branch> && git checkout --detach FETCH_HEAD`, since the author's worktree may already have the branch), start the app, run the program with the exact input to give, and what they should see. Name any setup they need (env vars, seed data). Create environments with the interpreter version the project requires (`requires-python`, `.nvmrc`, `engines`), such as `python3.12 -m venv --clear .venv`, never a bare `python3`, which may be an older system Python. Give exact commands and expected output, not "verify it works". Make it copy-and-paste: put the commands in fenced `sh` blocks, one block per terminal and a new block wherever the reviewer must stop and look at something. Inside a block write only commands, one per line, with no `$` prompt, no `#` comments (zsh rejects them when pasted) and no placeholders left to fill in. Say which terminal to use and what they should see in plain sentences before or after a block, never inside it.
 7. Create it (`{owner}/{repo}` are filled in by `gh api` from the current repo's remote; use the repo's default branch as `base`):
    ```
    gh api repos/{owner}/{repo}/pulls -f title="<title>" -f head="<branch-name>" -f base="<default-branch>" -f body="$(cat <<'EOF'
