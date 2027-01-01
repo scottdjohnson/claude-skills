@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1170" height="710" viewBox="0 0 1170 710" font-family="Helvetica, Arial, sans-serif" font-size="20" fill="#28253d" text-anchor="middle">
+<defs><marker id="head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#28253d"/></marker></defs>
+<rect width="100%" height="100%" fill="white"/>
+<rect x="320" y="170" width="540" height="520" fill="#fdf4ff" stroke="#f08cf0"/>
+<text x="590" y="206"><tspan font-weight="bold">pr-review-loop</tspan> (rounds: 2)</text>
+<rect x="20" y="30" width="240" height="60" fill="white" stroke="#28253d" stroke-width="2"/><text x="140.0" y="67.0" font-weight="normal">jira-pr-start</text>
+<rect x="465" y="30" width="240" height="60" fill="white" stroke="#28253d" stroke-width="2"/><text x="585.0" y="67.0" font-weight="normal">git-commit</text>
+<rect x="910" y="30" width="240" height="60" fill="white" stroke="#28253d" stroke-width="2"/><text x="1030.0" y="67.0" font-weight="normal">git-pr</text>
+<rect x="470" y="230" width="240" height="80" fill="white" stroke="#28253d" stroke-width="2"/><text x="590.0" y="263.0" font-weight="bold">pr-review</text><text x="590.0" y="291.0">fresh subagent</text>
+<rect x="420" y="350" width="340" height="210" fill="white" stroke="#28253d" stroke-width="2"/><text x="590.0" y="392.0" font-weight="bold">personas</text><text x="590.0" y="420.0">Architecture</text><text x="590.0" y="448.0">Clean Code</text><text x="590.0" y="476.0">Security</text><text x="590.0" y="504.0">QA</text><text x="590.0" y="532.0">Performance and Reliability</text>
+<rect x="470" y="600" width="240" height="60" fill="white" stroke="#28253d" stroke-width="2"/><text x="590.0" y="637.0" font-weight="normal">pr-review-respond</text>
+<rect x="910" y="325" width="240" height="210" fill="white" stroke="#28253d" stroke-width="2"/><text x="1030.0" y="367.0" font-weight="bold">pr-merge-risk</text><text x="1030.0" y="395.0">Reach</text><text x="1030.0" y="423.0">Size</text><text x="1030.0" y="451.0">Reversibility</text><text x="1030.0" y="479.0">Verification</text><text x="1030.0" y="507.0">Conflicts</text>
+<rect x="910" y="600" width="240" height="60" fill="white" stroke="#28253d" stroke-width="2"/><text x="1030.0" y="637.0" font-weight="normal">pr-readiness</text>
+<path d="M1030 535 V598" fill="none" stroke="#28253d" stroke-width="2.5" marker-end="url(#head)"/>
+<path d="M260 60 H463" fill="none" stroke="#28253d" stroke-width="2.5" marker-end="url(#head)"/>
+<path d="M705 60 H908" fill="none" stroke="#28253d" stroke-width="2.5" marker-end="url(#head)"/>
+<path d="M1030 90 V130 H590 V168" fill="none" stroke="#28253d" stroke-width="2.5" marker-end="url(#head)"/>
+<path d="M590 310 V348" fill="none" stroke="#28253d" stroke-width="2.5" marker-end="url(#head)"/>
+<path d="M590 560 V598" fill="none" stroke="#28253d" stroke-width="2.5" marker-end="url(#head)"/>
+<path d="M470 630 H370 V270 H468" fill="none" stroke="#28253d" stroke-width="2.5" marker-end="url(#head)" stroke-dasharray="4 4"/>
+<path d="M860 430 H908" fill="none" stroke="#28253d" stroke-width="2.5" marker-end="url(#head)"/>
+<rect x="338" y="440" width="64" height="24" fill="#fdf4ff"/><text x="370" y="458" font-size="17">repeat</text>
+</svg>

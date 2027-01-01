@@ -1,6 +1,6 @@
 ---
 name: pr-review-respond
-description: Read the review comments on an open PR, fix what's clearly actionable, reply on the thread when something won't be fixed or needs clarification, confirm/resolve threads already addressed by a prior pass, post whether all review items are addressed, and then get a final review for the verdict. Use when asked to "address the PR comments", "handle the review feedback", "fix what the reviewer flagged", "apply PR feedback", "check if this PR is ready to merge", or similar.
+description: Read the review comments on an open PR, fix what's clearly actionable, reply on the thread when something won't be fixed or needs clarification, confirm/resolve threads already addressed by a prior pass, post whether all review items are addressed, and then get a final review for the verdict. Use when asked to "address the PR comments", "handle the review feedback", "fix what the reviewer flagged", "apply PR feedback", or similar.
 ---
 
 GitHub calls use the REST API (`gh api`), not `gh pr view`/`gh pr comment`/`gh repo view`, because those use GraphQL, which is blocked in the cloud workspace. `gh api` fills in `{owner}/{repo}` from the current repo's remote.

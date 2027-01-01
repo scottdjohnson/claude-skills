@@ -31,7 +31,7 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
    ```
    e.g. `KAN-5-add-dark-mode-toggle`, passed as `EnterWorktree`'s `name`. Keep the Jira ID uppercase as-is. Every step from here on runs inside this worktree.
 
-   **Stacked PR:** if the caller gives a base branch other than the default branch, `EnterWorktree` can't branch from it. Run `git fetch origin <base>` and `git worktree add --no-track -b <name> .claude/worktrees/<name> origin/<base>`, then call `EnterWorktree` with that `path`. Use `<base>` wherever later steps, including `git-pr` and `pr-merge-risk`, say default branch.
+   **Stacked PR:** if the caller gives a base branch other than the default branch, `EnterWorktree` can't branch from it. Run `git fetch origin <base>` and `git worktree add --no-track -b <name> .claude/worktrees/<name> origin/<base>`, then call `EnterWorktree` with that `path`. Use `<base>` wherever later steps, including `git-pr`, say default branch.
 
 5. **Move the Jira issue to "In Progress"** now that work is starting. If no matching transition exists (workflow doesn't have one, or it's already past this status) or the call fails, report it clearly but don't let it block implementation.
 
@@ -62,7 +62,7 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
    KAN-5: Add dark mode toggle to settings page
    ```
 
-8. **Push and open the PR by following `git-pr`'s steps** (auth check, push, UI-screenshot detection/capture/upload, PR creation via the REST API) rather than repeating them here — this skill only adds the Jira-specific body content, layered into `git-pr`'s body shape. Before drafting the body, run the `pr-merge-risk` skill as called from `jira-pr-start` and put the `## Merge risk` section it returns into the body:
+8. **Push and open the PR by following `git-pr`'s steps** (auth check, push, UI-screenshot detection/capture/upload, PR creation via the REST API) rather than repeating them here — this skill only adds the Jira-specific body content, layered into `git-pr`'s body shape:
    ```
    ## Summary
    <1-3 bullets summarizing what the Jira ticket asks for>
@@ -74,9 +74,6 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
    ## Merge evaluation: Needs review
    Not reviewed yet.
 
-   ## Merge risk
-   <the section body from pr-merge-risk: the average score line and the per-criterion table>
-
    ## Decisions
    Settled with the ticket author and the user. Reviews check that the code keeps them.
    - **<decision>**: <the expectation, in one line> _(ticket | user)_
@@ -87,7 +84,7 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
    ## Test plan
    <what the reviewer runs to try the change themselves, as copy-and-paste `sh` blocks>
    ```
-   Step 10 adds `## Validation` after `## Decisions`, so the order is Summary, Merge evaluation, Merge risk, Decisions, Validation, Screenshot, Test plan. `pr-review` and `pr-review-respond` keep the `## Merge evaluation` heading current; don't edit it by hand after this.
+   Step 10 adds `## Validation` after `## Decisions`, and step 12 adds `## Merge risk` after `## Merge evaluation`, so the order is Summary, Merge evaluation, Merge risk, Decisions, Validation, Screenshot, Test plan. `pr-review` and `pr-review-respond` keep the `## Merge evaluation` heading current; don't edit it by hand after this.
 
    If there are no decisions beyond what the ticket states, write `None beyond the ticket.` under `## Decisions`; never omit the section.
 
@@ -141,6 +138,10 @@ End-to-end: Jira ticket → implemented code → opened PR. Works in the current
 
 11. **Review and respond, twice.** Run `pr-review-loop` on the PR just opened with 2 rounds.
 
-12. **Report back**: the PR URL, the Jira issue URL, which of the two status transitions actually succeeded, whether the PR-link comment posted, the `## Validation` rows and their results, and the loop's per-round finding counts and verdicts and its **Recommendation** for the next step. For a **Merge** recommendation, add `/jira-pr-finish <ID>` as the next command.
+12. **Score merge risk**, now that the review fixes are pushed: run the `pr-merge-risk` skill on the PR as called from `jira-pr-start`. It writes `## Merge risk` into the PR description.
+
+13. **Check readiness**: run the `pr-readiness` skill on the PR.
+
+14. **Report back**: the PR URL, the Jira issue URL, which of the two status transitions actually succeeded, whether the PR-link comment posted, the `## Validation` rows and their results, the merge risk score, and the loop's per-round finding counts and verdicts and the `pr-readiness` recommendation and next command.
 
     The worktree is left on disk (not cleaned up automatically) — only exit/remove it if asked.

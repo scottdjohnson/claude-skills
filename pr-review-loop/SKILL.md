@@ -1,6 +1,6 @@
 ---
 name: pr-review-loop
-description: Review a PR and address the review, repeated for a set number of rounds (default 2) — each round runs pr-review in a fresh subagent, then pr-review-respond fixes, replies to and resolves the findings. Ends with a recommendation to answer questions, run more reviews, or merge. Called by jira-pr-start after it opens a PR. Use when asked to "review and fix this PR", "run the review loop", "review loop on PR 12", "review until it's clean", or similar.
+description: Review a PR and address the review, repeated for a set number of rounds (default 2) — each round runs pr-review in a fresh subagent, then pr-review-respond fixes, replies to and resolves the findings. Ends with the pr-readiness recommendation. Called by jira-pr-start after it opens a PR. Use when asked to "review and fix this PR", "run the review loop", "review loop on PR 12", "review until it's clean", or similar.
 ---
 
 Runs `pr-review` then `pr-review-respond`, round after round, so findings get fixed without a manual hand-off. Like `pr-review`, it works only on PRs you authored.
@@ -27,9 +27,6 @@ Runs `pr-review` then `pr-review-respond`, round after round, so findings get fi
 
 4. **Keep going on failure.** If a round's subagent or response fails, record why and continue with the next round. Collect questions for the report where the work can continue without the answer.
 
-5. **Report back**: the latest `pr-review` verdict in bold on its own line (**Ready to merge** or **Needs review**), the PR URL, and for each round its finding counts by severity, verdict, review URL, and what `pr-review-respond` fixed, declined and left waiting. Then a **Recommendation** from the last round's results (first match wins):
-   - **Answer open questions**: a `pr-review-respond` thread is waiting on clarification, or a finding or `decision-concern` needs a decision only the user can make. List each question.
-   - **Run more reviews**: the verdict is **Needs review**: the last round's fixes have not been reviewed, or a blocking finding is left. Name it.
-   - **Merge**: the verdict is **Ready to merge**. Add the `pr-merge-risk` score.
+5. **Report back**: the latest `pr-review` verdict in bold on its own line (**Ready to merge** or **Needs review**), the PR URL, and for each round its finding counts by severity, verdict, review URL, and what `pr-review-respond` fixed, declined and left waiting.
 
-   Give the reason in one sentence.
+6. **Check readiness**: run the `pr-readiness` skill on the PR and include its recommendation in the report. Skip this when `jira-pr-start` called this skill; it runs `pr-readiness` itself.

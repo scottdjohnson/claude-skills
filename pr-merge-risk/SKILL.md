@@ -1,6 +1,6 @@
 ---
 name: pr-merge-risk
-description: Score a PR's merge risk by rating five criteria from 1 to 10 and reporting their average (banded Low, Medium, High) with a short explanation. Called by jira-pr-start to write the score into the PR description; otherwise comments on the PR when the score differs from the one in its description. Use when asked "how risky is this PR", "merge risk", "is this safe to merge", or similar.
+description: Score a PR's merge risk by rating five criteria from 1 to 10 and reporting their average (banded Low, Medium, High) with a short explanation. Called by jira-pr-start after its review rounds to write the score into the PR description; otherwise comments on the PR when the score differs from the one in its description. Use when asked "how risky is this PR", "merge risk", "is this safe to merge", or similar.
 ---
 
 Score how risky it is to merge a change, and record the score where the PR's reader will see it. The PR description holds the designated score under a `## Merge risk` heading; it is the single source of truth.
@@ -10,7 +10,7 @@ GitHub calls use the REST API (`gh api`); `{owner}/{repo}` is filled in from the
 ## Assess
 
 1. **Get the change.**
-   - Before a PR exists (called from `jira-pr-start`): `git diff <default-branch>...HEAD` and `git log <default-branch>...HEAD --oneline`.
+   - No PR yet: `git diff <default-branch>...HEAD` and `git log <default-branch>...HEAD --oneline`.
    - PR exists: find the number from the argument or the current branch (`gh api "repos/{owner}/{repo}/pulls?head={owner}:$(git branch --show-current)&state=open" --jq '.[0].number'`), then fetch `gh api repos/{owner}/{repo}/pulls/<number> --jq '{body, base: .base.ref, mergeable_state}'` and the diff with `-H "Accept: application/vnd.github.v3.diff"`.
 2. **Rate each criterion from 1 to 10** (10 = most likely to hurt), with a few words of evidence from the diff:
 
@@ -32,7 +32,7 @@ The result is the section below.
 
 ## Record
 
-**Called from `jira-pr-start`:** return the section for the PR body and stop. `jira-pr-start` places it:
+**Called from `jira-pr-start`:** add this section to the PR body after `## Merge evaluation`, changing nothing else. Read the body with `gh api repos/{owner}/{repo}/pulls/<number> --jq .body` and write it back with `gh api -X PATCH repos/{owner}/{repo}/pulls/<number> -F body=@<tmpfile>.md`.
 
 ```
 ## Merge risk

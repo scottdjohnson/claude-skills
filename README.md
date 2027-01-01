@@ -27,9 +27,34 @@ Personal [Claude Code](https://claude.com/claude-code) skills. Each folder holds
 | Skill | What it does |
 | --- | --- |
 | `pr-review` | Self-review a PR through reviewer personas (criteria in `pr-review/personas/`), check that the PR's `## Decisions` are kept, and post severity-tagged findings. |
-| `pr-review-loop` | Run `pr-review` then `pr-review-respond` for a set number of rounds (default 2), then recommend answering questions, reviewing again, or merging. |
+| `pr-review-loop` | Run `pr-review` then `pr-review-respond` for a set number of rounds (default 2), then run `pr-readiness`. |
 | `pr-review-respond` | Fix or reply to review comments and declare the PR ready to merge. |
+| `pr-readiness` | Check open questions and review rounds, and recommend the next step. |
 | `pr-merge-risk` | Score a PR's merge risk (Low / Medium / High). |
+
+## Workflow
+
+Run order. Dashed arrows are optional or repeat steps.
+
+```mermaid
+flowchart TB
+    subgraph jira [With a Jira ticket]
+        direction LR
+        create[jira-create] -.-> list[jira-list] -.-> start[jira-pr-start] --> human([Your review]) --> finish[jira-pr-finish]
+        human <-. more fixes .-> again[pr-review-loop]
+    end
+
+    subgraph manual [Without Jira]
+        direction LR
+        repo[git-repo] -.-> branch[git-branch] --> commit[git-commit] --> pr[git-pr] --> loop[pr-review-loop] --> merge([Your review and merge])
+    end
+
+    jira ~~~ manual
+```
+
+### jira-pr-start
+
+![jira-pr-start flow](docs/jira-pr-start.svg)
 
 ## Setup
 
